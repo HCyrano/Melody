@@ -174,10 +174,10 @@ const int RXEngine::stability_threshold[] =
  * \return        the final score, as a disc difference.
  */
 
-int RXEngine::EG_alphabeta_parity(const unsigned int threadID, RXBitBoard& board, const int alpha, const int beta, const bool passed) {
+int RXEngine::EG_alphabeta_parity(const unsigned int threadID, RXBitBoard& board, const int alpha, const int beta, const bool passed, const bool use_SC) {
         
 #ifdef USE_STABILITY
-    if ( !passed && beta >= stability_threshold[board.n_empty]) {
+    if (use_SC && !passed && beta >= stability_threshold[board.n_empty]) {
         
         int stability_bound = 64- 2 * board.get_stability(board.player^1);
         if ( stability_bound <= alpha )
@@ -342,7 +342,7 @@ int RXEngine::EG_alphabeta_parity(const unsigned int threadID, RXBitBoard& board
                         board.generate_flips(pos, move);
                         
                         board.do_move(move);
-                        score = -EG_alphabeta_parity(threadID, board, -upper, -lower, false);
+                        score = -EG_alphabeta_parity(threadID, board, -upper, -lower, false, true);
                         board.undo_move(move);
                         
                         if (score >= upper)
@@ -375,7 +375,7 @@ int RXEngine::EG_alphabeta_parity(const unsigned int threadID, RXBitBoard& board
                             board.generate_flips(pos, move);
                             
                             board.do_move(move);
-                            score = -EG_alphabeta_parity(threadID, board, -upper, -lower, false);
+                            score = -EG_alphabeta_parity(threadID, board, -upper, -lower, false, true);
                             board.undo_move(move);
                             
                             if (score >= upper)
@@ -401,7 +401,7 @@ int RXEngine::EG_alphabeta_parity(const unsigned int threadID, RXBitBoard& board
             bestscore = board.final_score();
         } else {
             board.do_pass();
-            bestscore = -EG_alphabeta_parity(threadID, board, -upper, -lower, true);
+            bestscore = -EG_alphabeta_parity(threadID, board, -upper, -lower, true, false);
             board.do_pass();
         }
     }
@@ -414,10 +414,10 @@ int RXEngine::EG_alphabeta_parity(const unsigned int threadID, RXBitBoard& board
 
 //depth == 6 empty
 //Non recursive, called only one
-int RXEngine::EG_alphabeta_LTT(const unsigned int threadID, RXBitBoard& board, const int alpha, const int beta, const bool passed) {
+int RXEngine::EG_alphabeta_LTT(const unsigned int threadID, RXBitBoard& board, const int alpha, const int beta, const bool passed, const bool use_SC) {
 
 #ifdef USE_STABILITY
-    if ( !passed && beta >= stability_threshold[board.n_empty] ) {
+    if (use_SC && !passed && beta >= stability_threshold[board.n_empty] ) {
         
         int stability_bound = 64- 2 * board.get_stability(board.player^1);
         if ( stability_bound <= alpha )
@@ -459,7 +459,7 @@ int RXEngine::EG_alphabeta_LTT(const unsigned int threadID, RXBitBoard& board, c
 //            bestmove = move->position;
             
             board.do_move(*move);
-            bestscore = -EG_alphabeta_parity(threadID, board, -upper, -lower, false);
+            bestscore = -EG_alphabeta_parity(threadID, board, -upper, -lower, false, true);
             board.undo_move(*move);
 
             
@@ -514,7 +514,7 @@ int RXEngine::EG_alphabeta_LTT(const unsigned int threadID, RXBitBoard& board, c
                     move = list->pick_next_promising_move();
                 
                 board.do_move(*move);
-                int score = -EG_alphabeta_parity(threadID, board, -upper, -lower, false);
+                int score = -EG_alphabeta_parity(threadID, board, -upper, -lower, false, false);
                 board.undo_move(*move);
                 
                 if (score > bestscore) {
@@ -538,7 +538,7 @@ int RXEngine::EG_alphabeta_LTT(const unsigned int threadID, RXBitBoard& board, c
          } else {
 //            bestmove = PASS;
             board.do_pass();
-            bestscore = -EG_alphabeta_LTT(threadID, board, -upper, -lower, true);
+            bestscore = -EG_alphabeta_LTT(threadID, board, -upper, -lower, true, false);
             board.do_pass();
         }
     }
@@ -564,11 +564,11 @@ int RXEngine::EG_alphabeta_LTT(const unsigned int threadID, RXBitBoard& board, c
  */
 
 //n_empty =< 13 empty
-int RXEngine::EG_PVS_ETC_LTT(const unsigned int threadID, RXBitBoard& board, /*const bool pv,*/ const int alpha, const int beta, const bool passed)
+int RXEngine::EG_PVS_ETC_LTT(const unsigned int threadID, RXBitBoard& board, /*const bool pv,*/ const int alpha, const int beta, const bool passed, const bool use_SC)
 {
     
     if (board.n_empty < EG_MEDIUM_TO_SHALLOW)
-        return EG_alphabeta_LTT(threadID, board, alpha, beta, passed);
+        return EG_alphabeta_LTT(threadID, board, alpha, beta, passed, use_SC);
 
     
     
@@ -583,7 +583,7 @@ int RXEngine::EG_PVS_ETC_LTT(const unsigned int threadID, RXBitBoard& board, /*c
      */
     
     
-    if ( !passed && beta >= stability_threshold[board.n_empty] ) {
+    if (use_SC && !passed && beta >= stability_threshold[board.n_empty] ) {
         
         int stability_bound = 64- 2 * board.get_stability(board.player^1);
         if ( stability_bound <= alpha )
@@ -623,7 +623,7 @@ int RXEngine::EG_PVS_ETC_LTT(const unsigned int threadID, RXBitBoard& board, /*c
             board.generate_flips(pos, *move);
             
             board.do_move(*move);
-            bestscore = -EG_PVS_ETC_LTT(threadID, board, -upper, -lower, false);
+            bestscore = -EG_PVS_ETC_LTT(threadID, board, -upper, -lower, false, true);
             board.undo_move(*move);
 
             
@@ -717,7 +717,7 @@ int RXEngine::EG_PVS_ETC_LTT(const unsigned int threadID, RXBitBoard& board, /*c
             
                         
             board.do_move(*move);
-            int score = -EG_PVS_ETC_LTT(threadID, board, -upper, -lower, false);
+            int score = -EG_PVS_ETC_LTT(threadID, board, -upper, -lower, false, false);
             board.undo_move(*move);
             
             // bestscore may have been set by ETC (upper bound of pruned moves): keep the max
@@ -736,9 +736,9 @@ int RXEngine::EG_PVS_ETC_LTT(const unsigned int threadID, RXBitBoard& board, /*c
                 
                 board.do_move(*move);
                 
-                score = -EG_PVS_ETC_LTT(threadID, board, -lower-1, -lower, false);
+                score = -EG_PVS_ETC_LTT(threadID, board, -lower-1, -lower, false, false);
                 if (lower < score && score < upper)
-                    score = -EG_PVS_ETC_LTT(threadID, board, -upper, -score, false);
+                    score = -EG_PVS_ETC_LTT(threadID, board, -upper, -score, false, false);
                 
                 board.undo_move(*move);
                 
@@ -756,7 +756,7 @@ int RXEngine::EG_PVS_ETC_LTT(const unsigned int threadID, RXBitBoard& board, /*c
             return board.final_score();
         } else {
             board.do_pass();
-            bestscore = -EG_PVS_ETC_LTT(threadID, board, -upper, -lower, true);
+            bestscore = -EG_PVS_ETC_LTT(threadID, board, -upper, -lower, true, false);
             board.do_pass();
         }
     }
@@ -787,7 +787,7 @@ int RXEngine::EG_PVS_ETC_mobility(const unsigned int threadID, RXBitBoard& board
 {
     
     if (board.n_empty < EG_MEDIUM_HI_TO_LOW)
-        return EG_PVS_ETC_LTT(threadID, board, alpha, beta, passed);
+        return EG_PVS_ETC_LTT(threadID, board, alpha, beta, passed, true);
 
      
     if(abort.load(std::memory_order_relaxed) || thread_should_stop(threadID))
@@ -2067,9 +2067,9 @@ void RXEngine::EG_PVS_root(RXBBPatterns& sBoard, const int selectivity, const in
     } else if (board.n_empty == 4) {
         bestscore = -board.final_score_4(-upper, -lower);
     } else if (board.n_empty < EG_MEDIUM_TO_SHALLOW) {
-        bestscore = -EG_alphabeta_parity(masterID, board, -upper, -lower, false);
+        bestscore = -EG_alphabeta_parity(masterID, board, -upper, -lower, false, true);
     } else if (board.n_empty < EG_MEDIUM_HI_TO_LOW) {
-        bestscore = -EG_PVS_ETC_LTT(masterID, board, -upper, -lower, false);
+        bestscore = -EG_PVS_ETC_LTT(masterID, board, -upper, -lower, false, true);
     } else  if (board.n_empty < EG_DEEP_TO_MEDIUM) {
         bestscore = -EG_PVS_ETC_mobility(masterID, board, true, -upper, -lower, false);
     } else {
@@ -2124,9 +2124,9 @@ void RXEngine::EG_PVS_root(RXBBPatterns& sBoard, const int selectivity, const in
                 
                 //simple_pv PV == false
                 if (board.n_empty < EG_MEDIUM_TO_SHALLOW)
-                    score = -EG_alphabeta_parity(masterID, board, -lower-1, -lower, false);
+                    score = -EG_alphabeta_parity(masterID, board, -lower-1, -lower, false, true);
                 else if (board.n_empty < EG_MEDIUM_HI_TO_LOW)
-                    score = -EG_PVS_ETC_LTT(masterID, board, -lower-1, -lower, false);
+                    score = -EG_PVS_ETC_LTT(masterID, board, -lower-1, -lower, false, true);
                 else if (board.n_empty < EG_DEEP_TO_MEDIUM)
                     score = -EG_PVS_ETC_mobility(masterID, board, false, -lower-1, -lower, false); //simple-PV pv == false ????
                 else
@@ -2143,9 +2143,9 @@ void RXEngine::EG_PVS_root(RXBBPatterns& sBoard, const int selectivity, const in
                     }
                     
                     if (board.n_empty < EG_MEDIUM_TO_SHALLOW)
-                        score = -EG_alphabeta_parity(masterID, board, -upper, -score, false);
+                        score = -EG_alphabeta_parity(masterID, board, -upper, -score, false, true);
                     else if (board.n_empty < EG_MEDIUM_HI_TO_LOW)
-                        score = -EG_PVS_ETC_LTT(masterID, board, -upper, -score, false);
+                        score = -EG_PVS_ETC_LTT(masterID, board, -upper, -score, false, true);
                     else if (board.n_empty < EG_DEEP_TO_MEDIUM)
                         score = -EG_PVS_ETC_mobility(masterID, board, true, -upper, -score, false);
                     else {
