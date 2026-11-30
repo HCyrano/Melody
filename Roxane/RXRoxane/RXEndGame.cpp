@@ -272,37 +272,47 @@ int RXEngine::EG_alphabeta_parity(const unsigned int threadID, RXBitBoard& board
                     return false;
                 };
                 
-                // scanning empty squares once and deferring even-parity ones looks appealing
-                RXSquareList* deferred[4]; // deferred max 4 (1-4)
-                int n_deferred = 0;
+                // Move ordering (fastest-first), by quadrant parity:
+                //   Class 1: moves in a quadrant with exactly 1 empty square (lone)
+                //   Class 2: moves in a quadrant with an odd number of empties (3)
+                //   Class 3: all others (even-parity quadrants)
+
+                RXSquareList* deferred_odd[5];  int n_odd = 0;
+                RXSquareList* deferred_even[4]; int n_even = 0;
+
+                const unsigned long long E = ~(current_P | current_O);
                 
-                // Precompute the inverted parity-quadrant mask once here
+                auto single = [](uint64_t e) { return (e & (e - 1)) == 0 ? e : 0; };  // e==0 → 0 aussi
+                unsigned long long lone = single(E & 0x000000000F0F0F0FULL) | single(E & 0x00000000F0F0F0F0ULL)
+                                        | single(E & 0x0F0F0F0F00000000ULL) | single(E & 0xF0F0F0F000000000ULL);
+                
+                const unsigned long long lone_movesBB   = lone & legal_movesBB;
                 const unsigned long long parity_movesBB = ~RXBitBoard::QUADRANT_MASK[board.parity];
-                
-                // First loop: odd parity case
+
                 for (RXSquareList* empties = board.empties_list->next; legal_movesBB; empties = empties->next) {
                     const int pos = empties->position;
-                    const unsigned long long bit = 0x1ULL << pos;
+                    const uint64_t bit = 1ULL << pos;
                     
                     if (~legal_movesBB & bit) continue;
                     legal_movesBB ^= bit;
-                    
-                    // Parity check for deferral
-                    if (parity_movesBB & bit) {
-                        deferred[n_deferred++] = empties;
+
+                    if (lone_movesBB & bit) {                 // class 1:
+                        if (move_final_score_5(empties, pos, bit)) {
+                            LocalTT::store(ltt.entry, hash_code, board, score, alpha, upper);
+                            return score;
+                        }
                         continue;
                     }
-                    
-                    if (move_final_score_5(empties, pos, bit)){
-                        LocalTT::store(ltt.entry, hash_code, board, score, alpha, upper);
-                        return score;
-                    }
-
+                    if (parity_movesBB & bit)
+                        deferred_even[n_even++] = empties;
+                    else
+                        deferred_odd[n_odd++]   = empties;
                 }
                 
-                // second loop: even parity case
-                for (int i = 0; i < n_deferred; i++) {
-                    RXSquareList* empties = deferred[i];
+                
+                // class 2: odd parity case
+                for (int i = 0; i < n_odd; i++) {
+                    RXSquareList* empties = deferred_odd[i];
                     const int pos = empties->position;
                     const unsigned long long bit = 0x1ULL << pos;
                     
@@ -311,6 +321,19 @@ int RXEngine::EG_alphabeta_parity(const unsigned int threadID, RXBitBoard& board
                         return score;
                     }
                 }
+                
+                // class 3: even parity case
+                for (int i = 0; i < n_even; i++) {
+                    RXSquareList* empties = deferred_even[i];
+                    const int pos = empties->position;
+                    const unsigned long long bit = 0x1ULL << pos;
+                    
+                    if (move_final_score_5(empties, pos, bit)){
+                        LocalTT::store(ltt.entry, hash_code, board, score, alpha, upper);
+                        return score;
+                    }
+                }
+
            }
 
         } else {
@@ -608,7 +631,7 @@ int RXEngine::EG_PVS_ETC_LTT(const unsigned int threadID, RXBitBoard& board, /*c
         RXMove* list = threads[threadID]._move[board.n_empty];
         RXMove* move = list + 1;
         
-        if(std::popcount(legal_movesBB) == 1) { //only 1 move
+        if(!(legal_movesBB & (legal_movesBB - 1))) { //only 1 move
             
             const int pos = std::countr_zero(legal_movesBB);  // Get the index of the lowest set bit
 
