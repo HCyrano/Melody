@@ -244,6 +244,17 @@ class RXEngine: public Runnable {
         GGS_MSG
     };
     
+    static constexpr int stability_threshold[] =
+    {   65, 65, 65, 65,  6,  8, 10, 14,
+        16, 18, 22, 24, 26, 28, 30, 32,
+        34, 36, 38, 40, 40, 42, 42, 44,
+        44, 46, 46, 48, 48, 50, 52, 52,
+        54, 54, 56, 56, 58, 58, 60, 60,
+        62, 62, 65, 65, 65, 65, 65, 65,
+        65, 65, 65, 65, 65, 65, 65, 65,
+        65, 65, 65, 65, 65, 65, 65, 65};
+
+    
     static constexpr unsigned int masterID = 0;
     static constexpr bool WITHOUT_FM = false;
 
@@ -390,7 +401,6 @@ public :
 
 private:
         
-    static const int stability_threshold[];
     static const int EG_HIGH_SELECT;
     
     

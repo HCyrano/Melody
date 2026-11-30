@@ -147,15 +147,6 @@ struct LocalTT {
 thread_local LocalTT::Entry LocalTT::table[LocalTT::DEPTH_RANGE][LocalTT::SIZE];
 
 
-const int RXEngine::stability_threshold[] =
-{   65, 65, 65, 65,  6,  8, 10, 14,
-    16, 18, 22, 24, 26, 28, 30, 32,
-    34, 36, 38, 40, 40, 42, 42, 44,
-    44, 46, 46, 48, 48, 50, 52, 52,
-    54, 54, 56, 56, 58, 58, 60, 60,
-    62, 62, 65, 65, 65, 65, 65, 65,
-    65, 65, 65, 65, 65, 65, 65, 65,
-    65, 65, 65, 65, 65, 65, 65, 65};
 
 
 
@@ -210,7 +201,7 @@ int RXEngine::EG_alphabeta_parity(const unsigned int threadID, RXBitBoard& board
             const unsigned long long current_P = board.discs[board.player];
             const unsigned long long current_O = board.discs[board.player^1];
             
-            if(std::popcount(legal_movesBB) == 1) { //only 1 move
+            if(!(legal_movesBB & (legal_movesBB - 1))) { //only 1 move
                 
                 const int pos = std::countr_zero(legal_movesBB);  // Get the index of the lowest set bit
 
@@ -451,7 +442,7 @@ int RXEngine::EG_alphabeta_LTT(const unsigned int threadID, RXBitBoard& board, c
         RXMove* list = threads[threadID]._move[board.n_empty];
         RXMove* move = list + 1;
         
-        if(std::popcount(legal_movesBB) == 1) { //only 1 move
+        if(!(legal_movesBB & (legal_movesBB - 1))) { //only 1 move
             
             const int pos = std::countr_zero(legal_movesBB);  // Get the index of the lowest set bit
 
@@ -469,6 +460,7 @@ int RXEngine::EG_alphabeta_LTT(const unsigned int threadID, RXBitBoard& board, c
 
             const unsigned long long current_P = board.discs[board.player];
             const unsigned long long current_O = board.discs[board.player^1];
+            
             
             const int etc_depth = board.n_empty - 1;
             

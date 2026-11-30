@@ -177,7 +177,7 @@ class alignas(32) RXBitBoard {
     
     bool isValid_square(const unsigned int pos) const;
     
-    static int count_potential_moves(const unsigned long long P, const unsigned long long O);
+    static inline int count_potential_moves(const unsigned long long P, const unsigned long long O);
     static void dual_potential_mobility(const unsigned long long P, const unsigned long long O, int &p_pmob, int &o_pmob);
 
     
