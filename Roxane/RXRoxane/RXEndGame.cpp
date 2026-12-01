@@ -19,7 +19,6 @@
 #include <cstdint>
 #include <bit>
 
-
 #include "RXEngine.hpp"
 #include "RXRoxane.hpp"
 #include "RXBitBoard.hpp"
@@ -145,10 +144,6 @@ struct LocalTT {
 // (une seule TU, sinon linker error)
 // ─────────────────────────────────────────────
 thread_local LocalTT::Entry LocalTT::table[LocalTT::DEPTH_RANGE][LocalTT::SIZE];
-
-
-
-
 
 
 /*!
@@ -296,7 +291,8 @@ int RXEngine::EG_alphabeta_parity(const unsigned int threadID, RXBitBoard& board
                     if (~legal_movesBB & bit) continue;
                     legal_movesBB ^= bit;
 
-                    if (lone_movesBB & bit) {                 // class 1:
+                    // class 1:
+                    if (lone_movesBB & bit) {
                         if (move_final_score_5(empties, pos, bit)) {
                             LocalTT::store(ltt.entry, hash_code, board, score, alpha, upper);
                             return score;
