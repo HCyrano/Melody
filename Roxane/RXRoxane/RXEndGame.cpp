@@ -282,7 +282,7 @@ int RXEngine::EG_alphabeta_parity(const unsigned int threadID, RXBitBoard& board
                                         | single(E & 0x0F0F0F0F00000000ULL) | single(E & 0xF0F0F0F000000000ULL);
                 
                 const unsigned long long lone_movesBB   = lone & legal_movesBB;
-                const unsigned long long parity_movesBB = ~RXBitBoard::QUADRANT_MASK[board.parity];
+                const unsigned long long parity_movesBB = RXBitBoard::QUADRANT_MASK[board.parity];
 
                 for (RXSquareList* empties = board.empties_list->next; legal_movesBB; empties = empties->next) {
                     const int pos = empties->position;
@@ -300,9 +300,10 @@ int RXEngine::EG_alphabeta_parity(const unsigned int threadID, RXBitBoard& board
                         continue;
                     }
                     if (parity_movesBB & bit)
-                        deferred_even[n_even++] = empties;
-                    else
                         deferred_odd[n_odd++]   = empties;
+                    else
+                        deferred_even[n_even++] = empties;
+
                 }
                 
                 

@@ -102,6 +102,10 @@
             argument = "/Users/caussebruno/Documents/developpement/Melody/scripts/thread_Sanitizer.obf"
             isEnabled = "NO">
          </CommandLineArgument>
+         <CommandLineArgument
+            argument = "/Users/caussebruno/Documents/developpement/Melody/scripts/PGO1030.obf"
+            isEnabled = "NO">
+         </CommandLineArgument>
       </CommandLineArguments>
    </LaunchAction>
    <ProfileAction

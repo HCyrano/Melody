@@ -935,7 +935,7 @@ int RXEngine::MG_PVS_shallow(const unsigned int threadID, RXBBPatterns& sBoard, 
 
     
     if(depth == DEPTH_0) {
-                
+                        
         return sBoard.get_score();
         
     } else if(depth == DEPTH_1) {
@@ -961,7 +961,7 @@ int RXEngine::MG_PVS_shallow(const unsigned int threadID, RXBBPatterns& sBoard, 
                     
                     if (score>bestscore) {
                         bestscore = score;
-                        if (bestscore>alpha)
+                        if (bestscore>lower)
                             lower = bestscore;
                     }
                 }

@@ -1485,7 +1485,8 @@ void* RXEngine::run() {
         }
         
         bool endgame_flag = false;
-        
+        const int n_empty = search_sBoard.board.n_empty;
+
         
         RXHashValue entry;
         if(hTable->get(hash_code, board, type_hashtable, entry)) {
@@ -1495,6 +1496,7 @@ void* RXEngine::run() {
             
             list1 = list->next;
             search_sBoard.patterns_update(*list1);
+            
         
             *log << display(board, HASHTABLE) << std::endl;
             
@@ -1502,7 +1504,7 @@ void* RXEngine::run() {
                 manager->sendMsg(showHashmove(board, entry));
             
             depth = std::max(2, +entry.depth);
-            endgame_flag = (search_sBoard.board.n_empty - depth <= 0 ? true: false);
+            endgame_flag = (n_empty - depth <= 0 ? true: false);
             
             if(endgame_flag) //endgame
                 selectivity = std::min(NO_SELECT, +entry.selectivity);
@@ -1515,7 +1517,7 @@ void* RXEngine::run() {
                     if(endgame_flag) //endgame
                         selectivity = std::min(NO_SELECT, selectivity+1);
                     else
-                        depth = std::min(search_sBoard.board.n_empty, depth+2);
+                        depth = std::min(n_empty, depth+2);
                 }
                 
                 
@@ -1528,7 +1530,7 @@ void* RXEngine::run() {
                         if(endgame_flag) //endgame
                             selectivity = std::min(NO_SELECT, selectivity+1);
                         else
-                            depth = std::min(search_sBoard.board.n_empty, depth+2);
+                            depth = std::min(n_empty, depth+2);
                     }
                     
                 } else if(entry.lower == -MAX_SCORE) {
@@ -1538,13 +1540,13 @@ void* RXEngine::run() {
                         if(endgame_flag) //endgame
                             selectivity = std::min(NO_SELECT, selectivity+1);
                         else
-                            depth = std::min(search_sBoard.board.n_empty, depth+2);
+                            depth = std::min(n_empty, depth+2);
                     } else {
                         //reset search
                         //                        std::cout << "hash [-inf;score] reset search" << std::endl;
                         list1->score = 0;
                         depth = 2;
-                        selectivity = EG_HIGH_SELECT;
+                        selectivity = MG_SELECT;
                     }
                     
                 } else {
@@ -1567,29 +1569,29 @@ void* RXEngine::run() {
         
         extra_time = 0;
         
-        hTable_shallow->new_search(search_sBoard.board.n_empty);
+        hTable_shallow->new_search(n_empty);
         
-        hTable_PV->new_search(search_sBoard.board.player, search_sBoard.board.n_empty);
-        hTable->new_search(search_sBoard.board.player, search_sBoard.board.n_empty);
+        hTable_PV->new_search(search_sBoard.board.player, n_empty);
+        hTable->new_search(search_sBoard.board.player, n_empty);
         
         hTable->protectPV(search_sBoard.board);
         
         
         int max_depth;
-        if(search_depth <= search_sBoard.board.n_empty-(USE_PV_EXTENSION ? 10: 6)) {
+        if(search_depth <= n_empty-(USE_PV_EXTENSION ? 10: 6)) {
             depth = std::min(depth, search_depth);
             max_depth = search_depth;
         } else {
             depth = std::min(depth, search_sBoard.board.n_empty);
-            max_depth = search_sBoard.board.n_empty-(USE_PV_EXTENSION ? 10: 6);
+            max_depth = n_empty-(USE_PV_EXTENSION ? 10: 6);
         }
         
         //normalisation de depth
-        if(depth%2 == (search_sBoard.board.n_empty%2 == 1 ? 0 : 1))
+        if(depth%2 == (n_empty%2 == 1 ? 0 : 1))
             ++depth;
         
         //normalisation de max_depth
-        if(max_depth%2 == (search_sBoard.board.n_empty%2 == 1? 0:1))
+        if(max_depth%2 == (n_empty%2 == 1? 0:1))
             ++max_depth;
         
         
@@ -1598,7 +1600,7 @@ void* RXEngine::run() {
         if(depth<=max_depth) {
             
             int MG_selectivity = MG_SELECT;
-            if(search_client == RXSearch::kIOStd && search_depth <= (search_sBoard.board.n_empty-(USE_PV_EXTENSION ? 10: 6))) {
+            if(search_client == RXSearch::kIOStd && search_depth <= (n_empty-(USE_PV_EXTENSION ? 10: 6))) {
                 //only midgame search
                 MG_selectivity = search_selectivity;
                 depth = std::min(depth, search_depth);
@@ -1609,10 +1611,10 @@ void* RXEngine::run() {
             iterative_deepening(search_sBoard, list, MG_selectivity, depth, max_depth);
         }
         
-        if (!abort.load(std::memory_order_relaxed) && search_depth > (search_sBoard.board.n_empty-(USE_PV_EXTENSION ? 10: 6))) {
+        if (!abort.load(std::memory_order_relaxed) && search_depth > (n_empty-(USE_PV_EXTENSION ? 10: 6))) {
             
             //coherence selectivty et end_selectivity
-            int end_selectivity = search_depth < search_sBoard.board.n_empty? EG_HIGH_SELECT:search_selectivity;
+            int end_selectivity = search_depth < n_empty? EG_HIGH_SELECT:search_selectivity;
                         
             EG_driver(search_sBoard, std::min(selectivity, end_selectivity), end_selectivity, list);
         }
