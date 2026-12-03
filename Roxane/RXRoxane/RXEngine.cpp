@@ -1441,7 +1441,7 @@ void* RXEngine::run() {
     board.n_nodes = 0;
     time_nextLevel = 0;
     
-    RXMove* list = threads[0]._move[board.n_empty];
+    RXMove* list = threads[masterID]._move[board.n_empty];
     board.moves_producing(list);
     
     if(list->next == nullptr) {    //PASS
@@ -1459,36 +1459,32 @@ void* RXEngine::run() {
         
         *log << " depth | score | principal variation                 | time        |       nodes (N) |      kN/s |" << std::endl;
         
-        int depth = 2;
-        int selectivity = EG_HIGH_SELECT;
-        
-        RXMove* list1 = list;
-        //        list->next->score = 0;
-        
-        
-        RXHashValue entry_PV;
         const unsigned long long hash_code = board.hashcode();
-        if(expected_PV->get(hash_code, board, type_hashtable, entry_PV)) {
-            RXHashValue entry;
-            if(!hTable->get(hash_code, board, type_hashtable, entry)) {
+        const int n_empty = board.n_empty;
+
+        //si la position n'est pas dans la hash principale,
+        //mais presente dans les tables secondaires et on recopie les lignes principales
+        RXHashValue entry;
+        if(!hTable->get(hash_code, board, type_hashtable, entry)) {
+
+            RXHashValue entry_PV;
+            if(expected_PV->get(hash_code, board, type_hashtable, entry_PV)) {
                 *log << "                  in expected_PV" << std::endl;
                 hTable->copyPV(expected_PV, type_hashtable, board, type_hashtable);
-            }
-        }
-        
-        if(main_PV->get(hash_code, board, type_hashtable, entry_PV)) {
-            RXHashValue entry;
-            if(!hTable->get(hash_code, board, type_hashtable, entry)) {
+            } else if(main_PV->get(hash_code, board, type_hashtable, entry_PV)) {
                 *log << "                  in main_PV" << std::endl;
                 hTable->copyPV(main_PV, type_hashtable, board, type_hashtable);
             }
         }
-        
-        bool endgame_flag = false;
-        const int n_empty = search_sBoard.board.n_empty;
 
-        
-        RXHashValue entry;
+        //declaration et initialisation des parametres de recherche minimums
+        int depth = 2;
+        int selectivity = EG_HIGH_SELECT;
+        bool endgame_flag = false;
+
+        RXMove* list1 = list;
+
+        //si la position est dans la hash principale,
         if(hTable->get(hash_code, board, type_hashtable, entry)) {
             
             best_answer.position = entry.move;
@@ -1497,15 +1493,14 @@ void* RXEngine::run() {
             list1 = list->next;
             search_sBoard.patterns_update(*list1);
             
-        
             *log << display(board, HASHTABLE) << std::endl;
             
-            if(dependent_time && search_sBoard.board.n_empty> 19 && entry.depth>13)
+            if(dependent_time && n_empty> 19 && entry.depth>13)
                 manager->sendMsg(showHashmove(board, entry));
             
+            //restaure les parametres de recherches de la hash
             depth = std::max(2, +entry.depth);
-            endgame_flag = (n_empty - depth <= 0 ? true: false);
-            
+            endgame_flag = (n_empty <= depth);
             if(endgame_flag) //endgame
                 selectivity = std::min(NO_SELECT, +entry.selectivity);
             
@@ -1513,6 +1508,7 @@ void* RXEngine::run() {
                 
                 list1->score = entry.upper;
                 
+                //score in ]alpha, beta[ ?
                 if(search_alpha<list1->score && list1->score<search_beta) {
                     if(endgame_flag) //endgame
                         selectivity = std::min(NO_SELECT, selectivity+1);
@@ -1526,6 +1522,7 @@ void* RXEngine::run() {
                 if(entry.upper == MAX_SCORE) {
                     list1->score = entry.lower;
                     
+                    //score bas >= beta
                     if(list1->score>=search_beta) {
                         if(endgame_flag) //endgame
                             selectivity = std::min(NO_SELECT, selectivity+1);
@@ -1536,6 +1533,7 @@ void* RXEngine::run() {
                 } else if(entry.lower == -MAX_SCORE) {
                     list1->score = entry.upper;
                     
+                    //score haut <= alpha
                     if(list1->score<=search_alpha) {
                         if(endgame_flag) //endgame
                             selectivity = std::min(NO_SELECT, selectivity+1);
@@ -1543,10 +1541,10 @@ void* RXEngine::run() {
                             depth = std::min(n_empty, depth+2);
                     } else {
                         //reset search
-                        //                        std::cout << "hash [-inf;score] reset search" << std::endl;
                         list1->score = 0;
                         depth = 2;
                         selectivity = MG_SELECT;
+                        endgame_flag = false;
                     }
                     
                 } else {
@@ -1582,7 +1580,7 @@ void* RXEngine::run() {
             depth = std::min(depth, search_depth);
             max_depth = search_depth;
         } else {
-            depth = std::min(depth, search_sBoard.board.n_empty);
+            depth = std::min(depth, n_empty);
             max_depth = n_empty-(USE_PV_EXTENSION ? 10: 6);
         }
         
@@ -1632,7 +1630,6 @@ void* RXEngine::run() {
     return nullptr;
     
 }
-
 
 //monothread
 bool RXEngine::probable_timeout(double probable_time_next_level) const {
