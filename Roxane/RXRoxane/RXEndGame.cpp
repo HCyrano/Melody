@@ -34,18 +34,18 @@
 // soit typiquement 5 <= n_empty <= 13
 //
 // Dimensionnement :
-//   DEPTH_RANGE = EG_MEDIUM_HI_TO_LOW - 5
+//   LTT_LEVELS = EG_MEDIUM_HI_TO_LOW - 5
 //               = 14 - 5 = 9 niveaux  (indices 0..8 pour n_empty 5..13)
 //   SIZE        = 2048 entrées par niveau (~432 ko par thread, 0 contention)
 // ─────────────────────────────────────────────────────────────────────────────
 
 // RXEngine constants mirror (required for compilation)
-static constexpr int LTT_END_FAST  = 5; //RXEngine::EG_MEDIUM_TO_SHALLOW-1; // 7-1 = 6
-static constexpr int LTT_END_DEEP  = RXEngine::EG_MEDIUM_HI_TO_LOW;  // 14
+static constexpr int LTT_MIN_EMPTY  = 5; //RXEngine::EG_MEDIUM_TO_SHALLOW-1; // 7-1 = 6
+static constexpr int LTT_MAX_EMPTY  = RXEngine::EG_MEDIUM_HI_TO_LOW;  // 14
 
 struct LocalTT {
 
-    static constexpr int DEPTH_RANGE = LTT_END_DEEP - LTT_END_FAST; // 9 niveaux : 5-13 cases vides
+    static constexpr int LTT_LEVELS = LTT_MAX_EMPTY - LTT_MIN_EMPTY; // 9 niveaux : 5-13 cases vides
     static constexpr int SIZE        = 2048;
     static constexpr int MASK        = SIZE - 1;
 
@@ -58,7 +58,7 @@ struct LocalTT {
     };
 
     // Défini dans .cpp
-    thread_local static Entry table[DEPTH_RANGE][SIZE];
+    thread_local static Entry table[LTT_LEVELS][SIZE];
     
     struct LookupResult {
         Entry*  entry;      // nullptr = miss
@@ -70,8 +70,8 @@ struct LocalTT {
 
     // Retourne l'entrée si cache hit, nullptr si cache miss
     static Entry* lookup(const unsigned long long P, const unsigned long long O, const unsigned int n_empty,  const unsigned long long hash) {
-        const int idx = n_empty - LTT_END_FAST;
-//        assert(idx >= 0 && idx < DEPTH_RANGE);
+        const int idx = n_empty - LTT_MIN_EMPTY;
+//        assert(idx >= 0 && idx < LTT_LEVELS);
         Entry* e = &table[idx][hash & MASK];
         return (e->player == P &&
                 e->opponent == O) ? e : nullptr;
@@ -121,7 +121,7 @@ struct LocalTT {
         // cas PASS : même n_empty => même niveau, 1 chance sur SIZE que le fils écrase le slot
         // du parent. On revalide e (P, O) avant la mise à jour incrémentale.
         if (!e || e->player != P || e->opponent != O) {
-            const int idx = board.n_empty - LTT_END_FAST;
+            const int idx = board.n_empty - LTT_MIN_EMPTY;
             e = &table[idx][hash & MASK];
             e->player   = P;
             e->opponent = O;
@@ -143,7 +143,7 @@ struct LocalTT {
 // Définition obligatoire du stockage thread_local
 // (une seule TU, sinon linker error)
 // ─────────────────────────────────────────────
-thread_local LocalTT::Entry LocalTT::table[LocalTT::DEPTH_RANGE][LocalTT::SIZE];
+thread_local LocalTT::Entry LocalTT::table[LocalTT::LTT_LEVELS][LocalTT::SIZE];
 
 
 /*!
