@@ -136,6 +136,12 @@ struct LocalTT {
             e->lower = e->upper = static_cast<int8_t>(score);
         }
     }
+    
+    // Prefetch de la ligne de cache de l'entrée (on va probablement store() après)
+    static inline void prefetch(const unsigned int n_empty, const unsigned long long hash) {
+        RX_PREFETCH(&table[n_empty-LTT_MIN_EMPTY][hash & MASK]);
+    }
+
 };
 
 
@@ -211,7 +217,7 @@ int RXEngine::EG_alphabeta_parity(const unsigned int threadID, RXBitBoard& board
                 int diff_discs = 60 - 2*std::popcount(next_P);
                     
                 if ((lower <= -stability_threshold[4]) || (lower <= 0 && (diff_discs >= (lower + 6)))){
-                    int stability_bound = 2 * board.get_stability(next_O, next_P) - 64;
+                    int stability_bound = 2 * RXBitBoard::get_stability(next_O, next_P) - 64;
                     if ( stability_bound >= upper ) {
 //                        LocalTT::store(ltt.entry, hash_code, board, stability_bound, alpha, upper);
                         return stability_bound;
@@ -242,7 +248,7 @@ int RXEngine::EG_alphabeta_parity(const unsigned int threadID, RXBitBoard& board
                     int diff_discs = 60 - 2*std::popcount(next_P);
                     
                     if ((lower <= -stability_threshold[4]) || (lower <= 0 && (diff_discs >= (lower + 6)))){
-                        score = 2 * board.get_stability(next_O, next_P) - 64;
+                        score = 2 * RXBitBoard::get_stability(next_O, next_P) - 64;
                         if ( score >= upper ) {
 //                            LocalTT::store(ltt.entry, hash_code, board, score, alpha, upper);
                             return true;
@@ -498,13 +504,16 @@ int RXEngine::EG_alphabeta_LTT(const unsigned int threadID, RXBitBoard& board, c
                 
 #ifdef USE_ENHANCED_STABLILITY
                 if (lower <= -stability_threshold[etc_depth]) {
-                    int stability_bound = 2 * board.get_stability(next_O, next_P) - 64;
+                    int stability_bound = 2 * RXBitBoard::get_stability(next_O, next_P) - 64;
                     if ( stability_bound >= upper ) {
 //                        LocalTT::store(ltt.entry, hash_code, board, stability_bound, alpha, upper);
                         return stability_bound;
                     }
                 }
 #endif
+                
+//                const unsigned long long next_hashcode = RXBitBoard::hashcode(next_P, next_O);
+//                LocalTT::prefetch(etc_depth, next_hashcode);
 
                 move->score =
                   (RXBitBoard::count_potential_moves(next_P, next_O)<<4)
@@ -582,8 +591,6 @@ int RXEngine::EG_PVS_ETC_LTT(const unsigned int threadID, RXBitBoard& board, /*c
     if (board.n_empty < EG_MEDIUM_TO_SHALLOW)
         return EG_alphabeta_LTT(threadID, board, alpha, beta, passed, use_SC);
 
-    
-    
         
 #ifdef USE_STABILITY
     /*
@@ -591,7 +598,7 @@ int RXEngine::EG_PVS_ETC_LTT(const unsigned int threadID, RXBitBoard& board, /*c
      stability_bound is overestimated.
      score_max <= Stability_bound <= alpha ==> cutoff
      &
-     score_max<=stability_bound < beta  ==> adjustment search window
+     score_max <= Stability_bound < beta  ==> adjustment search window
      */
     
     
@@ -663,17 +670,17 @@ int RXEngine::EG_PVS_ETC_LTT(const unsigned int threadID, RXBitBoard& board, /*c
                 
 #ifdef USE_ENHANCED_STABLILITY
                 if (lower <= -stability_threshold[etc_depth]) {
-                    int stability_bound = 2 * board.get_stability(next_O, next_P) - 64;
+                    int stability_bound = 2 * RXBitBoard::get_stability(next_O, next_P) - 64;
                     if ( stability_bound >= upper ) {
-//                        LocalTT::store(ltt.entry, hash_code, board, stability_bound, alpha, upper);
+                        //                        LocalTT::store(ltt.entry, hash_code, board, stability_bound, alpha, upper);
                         return stability_bound;
                     }
                 }
 #endif
                 
-                                                
+                
 #ifdef USE_ETC
-                const unsigned long long next_hashcode = board.hashcode(next_P, next_O);
+                const unsigned long long next_hashcode = RXBitBoard::hashcode(next_P, next_O);
                 
                 auto etc_ltt = LocalTT::probe(next_P, next_O, etc_depth, next_hashcode, lower, upper);
                 if (etc_ltt.entry) {
@@ -697,67 +704,103 @@ int RXEngine::EG_PVS_ETC_LTT(const unsigned int threadID, RXBitBoard& board, /*c
             
             
             previous->next = nullptr;
-            
+
             // Tous les coups éliminés par ETC
             if(previous == list && bestscore != UNDEF_SCORE) {
                 LocalTT::store(ltt.entry, hash_code, board, bestscore, alpha, upper);
                 return bestscore;
             }
-            
-            move = list->next;
 
-            if(move->next != nullptr) { //nb moves > 1
-                
-                //sort list by mobility
-                for(RXMove* iter = list->next; iter != nullptr; iter = iter->next) {
-                    
-                    ++board.n_nodes;
-                    
+            if(list->next->next != nullptr) { // nb moves > 1
+
+                RXMove* prev = list;
+                RXMove* iter = list->next;
+
+                while(iter != nullptr) {
+
+
                     const unsigned long long next_O = current_P | (iter->flipped | iter->square);
                     const unsigned long long next_P = current_O ^ iter->flipped;
-                    
+
+                    const int weight_mob  =  RXBitBoard::get_mobility(next_P, next_O);
+
+                    if (weight_mob <= 1) {   // non-corner forced child
+                        RXMove* forced = iter;
+                        iter = iter->next; // remove forced move from list
+                        prev->next = iter;
+
+                        board.do_move(*forced);
+                        const int score = -EG_PVS_ETC_LTT(threadID, board, -upper, -lower, false, false);
+                        board.undo_move(*forced);
+
+                        // bestscore may have been set by ETC (upper bound of pruned moves): keep the max
+                        if (score > bestscore) {
+                            bestscore = score;
+                            if (bestscore > lower)
+                                lower = bestscore;
+                        }
+                        if (lower >= upper) {
+                            LocalTT::store(ltt.entry, hash_code, board, bestscore, alpha, upper);
+                            return bestscore;
+                        }
+                        continue;
+                    }
+
+                    ++board.n_nodes;
+
                     iter->score =
-                    (RXBitBoard::get_mobility(next_P, next_O)<<5)
-                    + (RXBitBoard::count_potential_moves(next_P, next_O))
-                    - (RXBitBoard::get_edge_stability(next_O, next_P)<<2)
-                    - ((board.parity & RXBitBoard::QUADRANT_ID[iter->position])>>RXBitBoard::QUADRANT_SHIFT[iter->position]);
-                    
+                        (weight_mob << 5)
+                        + RXBitBoard::count_potential_moves(next_P, next_O)
+                        - (RXBitBoard::get_edge_stability(next_O, next_P) << 2)
+                        - ((board.parity & RXBitBoard::QUADRANT_ID[iter->position]) >> RXBitBoard::QUADRANT_SHIFT[iter->position]);
+
+                    prev = iter;
+                    iter = iter->next;
                 }
-                
-                move = list->pick_next_promising_move();
-            }
-            
-                        
-            board.do_move(*move);
-            int score = -EG_PVS_ETC_LTT(threadID, board, -upper, -lower, false, false);
-            board.undo_move(*move);
-            
-            // bestscore may have been set by ETC (upper bound of pruned moves): keep the max
-            if (score > bestscore) {
-                bestscore = score;
-                if (bestscore > lower)
-                    lower = bestscore;
             }
 
-            // other moves : try to refute the first/best one
-            for(list = list->next; lower < upper && list->next != nullptr; list = list->next) {
+            if(list->next != nullptr) {
                 
-                move = list->next;
-                if(move->next != nullptr)
-                    move = list->pick_next_promising_move();
+                if(bestscore == UNDEF_SCORE) {
+                    
+                    move = list->next;
+                    if(move->next != nullptr)
+                        move = list->pick_next_promising_move();
+                    
+                    board.do_move(*move);
+                    int score = -EG_PVS_ETC_LTT(threadID, board, -upper, -lower, false, false);
+                    board.undo_move(*move);
+                    
+                    // bestscore may have been set by ETC (upper bound of pruned moves): keep the max
+                    if (score > bestscore) {
+                        bestscore = score;
+                        if (bestscore > lower)
+                            lower = bestscore;
+                    }
+                    
+                    list = list->next;
+                }
                 
-                board.do_move(*move);
-                
-                score = -EG_PVS_ETC_LTT(threadID, board, -lower-1, -lower, false, false);
-                if (lower < score && score < upper)
-                    score = -EG_PVS_ETC_LTT(threadID, board, -upper, -score, false, false);
-                
-                board.undo_move(*move);
-                
-                if (score > bestscore) {
-                    bestscore = score;
-                    if (bestscore > lower)
-                        lower = bestscore;
+                // other moves : try to refute the first/best one
+                for(; lower < upper && list->next != nullptr; list = list->next) {
+                    
+                    move = list->next;
+                    if(move->next != nullptr)
+                        move = list->pick_next_promising_move();
+                    
+                    board.do_move(*move);
+                    
+                    int score = -EG_PVS_ETC_LTT(threadID, board, -lower-1, -lower, false, false);
+                    if (lower < score && score < upper)
+                        score = -EG_PVS_ETC_LTT(threadID, board, -upper, -score, false, false);
+                    
+                    board.undo_move(*move);
+                    
+                    if (score > bestscore) {
+                        bestscore = score;
+                        if (bestscore > lower)
+                            lower = bestscore;
+                    }
                 }
             }
         }
@@ -892,14 +935,14 @@ int RXEngine::EG_PVS_ETC_mobility(const unsigned int threadID, RXBitBoard& board
             const unsigned long long next_O = current_P | (move->flipped | move->square);
             
 //#ifdef USE_ETC
-//                next_hashcode = board.hashcode(next_P, next_O);
+//                next_hashcode = RXbitBoard::hashcode(next_P, next_O);
 //                hTable->entry_prefetch(next_hashcode, type_hashtable);
 //#endif
 
             
 #ifdef USE_ENHANCED_STABLILITY
             if (lower <= -stability_threshold[etc_depth]) {
-                int stability_bound = 2 * board.get_stability(next_O, next_P) - 64;
+                int stability_bound = 2 * RXBitBoard::get_stability(next_O, next_P) - 64;
                 if ( stability_bound >= upper ) {
 //                    hTable->update(hash_code, board, type_hashtable, NO_SELECT, DEPTH_BOOSTER+board.n_empty, alpha, upper, stability_bound, bestmove);
                     return stability_bound;
@@ -915,7 +958,7 @@ int RXEngine::EG_PVS_ETC_mobility(const unsigned int threadID, RXBitBoard& board
             
             if(!pv && board.n_empty != EG_MEDIUM_HI_TO_LOW) {
                 
-                next_hashcode = board.hashcode(next_P, next_O);
+                next_hashcode = RXBitBoard::hashcode(next_P, next_O);
                 
                 //synchronized acces
                 if(hTable->get(next_hashcode, next_P, next_O, type_hashtable, entry) && entry.selectivity == NO_SELECT && entry.depth>=etc_depth) {
@@ -953,13 +996,13 @@ int RXEngine::EG_PVS_ETC_mobility(const unsigned int threadID, RXBitBoard& board
                 const unsigned long long next_O = current_P | (move->flipped | move->square);
                 
 //#ifdef USE_ETC
-//                next_hashcode = board.hashcode(next_P, next_O);
+//                next_hashcode = RXBitBoard::hashcode(next_P, next_O);
 //                hTable->entry_prefetch(next_hashcode, type_hashtable);
 //#endif
 
 #ifdef USE_ENHANCED_STABLILITY
                 if (lower <= -stability_threshold[etc_depth]) {
-                    int stability_bound = 2 * board.get_stability(next_O, next_P) - 64;
+                    int stability_bound = 2 * RXBitBoard::get_stability(next_O, next_P) - 64;
                     if ( stability_bound >= upper ) {
 //                        hTable->update(hash_code, board, type_hashtable, NO_SELECT, DEPTH_BOOSTER+board.n_empty, alpha, upper, stability_bound, pos);
                         return stability_bound;
@@ -974,7 +1017,7 @@ int RXEngine::EG_PVS_ETC_mobility(const unsigned int threadID, RXBitBoard& board
 #ifdef USE_ETC
                 if(!pv && board.n_empty != EG_MEDIUM_HI_TO_LOW) {
                     
-                    next_hashcode = board.hashcode(next_P, next_O);
+                    next_hashcode = RXBitBoard::hashcode(next_P, next_O);
                     
                     //synchronized acces
                     if(hTable->get(next_hashcode, next_P, next_O, type_hashtable, entry) && entry.selectivity == NO_SELECT && entry.depth>=etc_depth) {
@@ -1224,7 +1267,7 @@ int RXEngine::EG_PVS_deep(const unsigned int threadID, RXBBPatterns& sBoard, con
 #ifdef USE_ENHANCED_STABLILITY
             
             if (lower <= -stability_threshold[etc_depth]) {
-                int stability_bound = 2 * board.get_stability(next_O, next_P) - 64;
+                int stability_bound = 2 * RXBitBoard::get_stability(next_O, next_P) - 64;
                 if ( stability_bound >= upper ) {
                     return stability_bound;
                 }
@@ -1275,7 +1318,7 @@ int RXEngine::EG_PVS_deep(const unsigned int threadID, RXBBPatterns& sBoard, con
 #ifdef USE_ENHANCED_STABLILITY
                 
                 if (lower <= -stability_threshold[etc_depth]) {
-                    int stability_bound = 2 * board.get_stability(next_O, next_P) - 64;
+                    int stability_bound = 2 * RXBitBoard::get_stability(next_O, next_P) - 64;
                     if ( stability_bound >= upper ) {
                         return stability_bound;
                     }
@@ -1762,7 +1805,7 @@ int RXEngine::EG_NWS_XEndCut(const unsigned int threadID, RXBBPatterns& sBoard, 
 
 #ifdef USE_ENHANCED_STABLILITY
             if (alpha <= -stability_threshold[etc_depth]) {
-                int stability_bound = 2 * board.get_stability(next_O, next_P) - 64;
+                int stability_bound = 2 * RXBitBoard::get_stability(next_O, next_P) - 64;
                 if ( stability_bound > alpha ) {
 //                    hTable->update(hash_code, board, type_hashtable, hash_select, hash_depth, alpha, stability_bound, bestmove);
                     return stability_bound; // alpha
@@ -1812,7 +1855,7 @@ int RXEngine::EG_NWS_XEndCut(const unsigned int threadID, RXBBPatterns& sBoard, 
                 
 #ifdef USE_ENHANCED_STABLILITY
                 if (alpha <= -stability_threshold[etc_depth]) {
-                    int stability_bound = 2 * board.get_stability(next_O, next_P) - 64;
+                    int stability_bound = 2 * RXBitBoard::get_stability(next_O, next_P) - 64;
                     if ( stability_bound > alpha ) {
 //                        hTable->update(hash_code, board, type_hashtable, hash_select, hash_depth, alpha, stability_bound, pos);
                         return stability_bound; // alpha
