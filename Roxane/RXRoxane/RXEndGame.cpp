@@ -845,11 +845,11 @@ int RXEngine::EG_PVS_ETC_LTT(const unsigned int threadID, RXBitBoard& board, uns
  */
 
 // Implementing a skip move on TT in ETC is more complicated without any real benefit.
-int RXEngine::EG_PVS_ETC_mobility(const unsigned int threadID, RXBitBoard& board, const bool pv, const int alpha, const int beta, const bool passed)
+int RXEngine::EG_PVS_ETC_mobility(const unsigned int threadID, RXBitBoard& board, unsigned long long legal_movesBB, const bool pv, const int alpha, const int beta, const bool passed)
 {
     
     if (board.n_empty < EG_MEDIUM_HI_TO_LOW)
-        return EG_PVS_ETC_LTT(threadID, board, WITHOUT_LEGALS, alpha, beta, passed, true);
+        return EG_PVS_ETC_LTT(threadID, board, legal_movesBB, alpha, beta, passed, true);
 
      
     if(abort.load(std::memory_order_relaxed) || thread_should_stop(threadID))
@@ -984,7 +984,8 @@ int RXEngine::EG_PVS_ETC_mobility(const unsigned int threadID, RXBitBoard& board
         }
         
         //for all empty square
-        unsigned long long legal_movesBB = board.get_legal_moves();
+        if(!legal_movesBB)
+            legal_movesBB = board.get_legal_moves();
         if(bestmove != NOMOVE) {
             legal_movesBB ^= 0x1ULL<<bestmove;
         }
@@ -1053,7 +1054,7 @@ int RXEngine::EG_PVS_ETC_mobility(const unsigned int threadID, RXBitBoard& board
             return board.final_score();
         } else {
             board.do_pass();
-            bestscore = -EG_PVS_ETC_mobility(threadID, board, pv, -upper, -lower, true);
+            bestscore = -EG_PVS_ETC_mobility(threadID, board, WITHOUT_LEGALS, pv, -upper, -lower, true);
             board.do_pass();
             bestmove = PASS;
         }
@@ -1065,7 +1066,7 @@ int RXEngine::EG_PVS_ETC_mobility(const unsigned int threadID, RXBitBoard& board
             list = list->next;
             
             board.do_move(*list);
-            bestscore = -EG_PVS_ETC_mobility(threadID, board, pv, -upper, -lower, false);
+            bestscore = -EG_PVS_ETC_mobility(threadID, board, WITHOUT_LEGALS, pv, -upper, -lower, false);
             board.undo_move(*list);
             
             //bestmove = list->position;
@@ -1077,65 +1078,112 @@ int RXEngine::EG_PVS_ETC_mobility(const unsigned int threadID, RXBitBoard& board
         
         if(lower < upper && list->next != nullptr) {
             
+            //be carrefull : If only one move, get_legal_moves is skipped
+            //then next_legals = 0
+            list->next->next_legals = WITHOUT_LEGALS;
+            
             if((list->next)->next != nullptr) {
                 
-                //calc answer move->score
-                for(RXMove* iter = list->next; iter != nullptr; iter = iter->next) {
-                    
-                    ++board.n_nodes;
+                RXMove* prev = list;
+                RXMove* iter = list->next;
+
+                while(iter != nullptr) {
+
                     
                     const unsigned long long next_O = current_P | (iter->flipped | iter->square);
                     const unsigned long long next_P = current_O ^ iter->flipped;
                     
+                    const unsigned long long next_legals = RXBitBoard::get_legal_moves(next_P, next_O);
+                    const int weight_mob  =  std::popcount(next_legals) + std::popcount(next_legals & 0x8100000000000081ULL);
+                    iter->next_legals = next_legals;
+
+                    if (weight_mob <= 1) {   // non-corner forced child
+                        RXMove* forced = iter;
+                        iter = iter->next; // remove forced move from list
+                        prev->next = iter;
+
+                        board.do_move(*forced);
+                        const int score = -EG_PVS_ETC_mobility(threadID, board, forced->next_legals, pv, -upper, -lower, false);
+                        board.undo_move(*forced);
+
+                        // bestscore may have been set by ETC (upper bound of pruned moves): keep the max
+                        if (score > bestscore) {
+                            bestscore = score;
+                            bestmove = forced->position;
+                            if (bestscore > lower)
+                                lower = bestscore;
+                        }
+                        if (lower >= upper) {
+                            
+                            //interrupt search
+                            if(abort.load(std::memory_order_relaxed)  || thread_should_stop(threadID))
+                                return INTERRUPT_SEARCH;
+                            
+                            hTable->update(hash_code, board, type_hashtable, NO_SELECT, DEPTH_BOOSTER+board.n_empty, alpha, upper, bestscore, bestmove);
+                            return bestscore;
+                        }
+                        continue;
+                    }
+
+                    ++board.n_nodes;
+
                     //score for try :
                     iter->score =
-                      (RXBitBoard::get_mobility(next_P, next_O)<<4)
+                      (weight_mob<<4)
                     - (RXBitBoard::get_edge_stability(next_O, next_P)<<2)
                     - ((board.parity & RXBitBoard::QUADRANT_ID[iter->position])>>RXBitBoard::QUADRANT_SHIFT[iter->position]);
+                    
+                    prev = iter;
+                    iter = iter->next;
+
                     
                 }
                 
             }
             
-            if(bestmove == NOMOVE) {
-                
-                //first best moves 
-                RXMove* move = list->pick_next_promising_move();
-                
-                board.do_move(*move);
-                bestscore = -EG_PVS_ETC_mobility(threadID, board, pv, -upper, -lower, false);
-                board.undo_move(*move);
-                
-                bestmove = move->position;
-                if (bestscore > lower)
-                    lower = bestscore;
-                
-                // next move
-                list = list->next;
-                
-            }
-            
-            
-            // other moves : try to refute the first/best one
-            int score;
-            for(;lower < upper && list->next != nullptr; list = list->next) {
-                
-                //find moves with worst answer
-                RXMove* move = list->next;
-                if(move->next != nullptr)
-                    move = list->pick_next_promising_move();
 
-                board.do_move(*move);
-                score = -EG_PVS_ETC_mobility(threadID, board, false, -lower-1, -lower, false);
-                if (lower < score && score < upper)
-                    score = -EG_PVS_ETC_mobility(threadID, board, pv, -upper, -score, false);
-                board.undo_move(*move);
+            if(list->next != nullptr) {
                 
-                if (score > bestscore) {
-                    bestscore = score;
+                if(bestmove == NOMOVE) {
+                    
+                    //first best moves
+                    RXMove* move = list->pick_next_promising_move();
+                    
+                    board.do_move(*move);
+                    bestscore = -EG_PVS_ETC_mobility(threadID, board, move->next_legals, pv, -upper, -lower, false);
+                    board.undo_move(*move);
+                    
                     bestmove = move->position;
                     if (bestscore > lower)
                         lower = bestscore;
+                    
+                    // next move
+                    list = list->next;
+                    
+                }
+                
+                
+                // other moves : try to refute the first/best one
+                int score;
+                for(;lower < upper && list->next != nullptr; list = list->next) {
+                    
+                    //find moves with worst answer
+                    RXMove* move = list->next;
+                    if(move->next != nullptr)
+                        move = list->pick_next_promising_move();
+                    
+                    board.do_move(*move);
+                    score = -EG_PVS_ETC_mobility(threadID, board, move->next_legals, false, -lower-1, -lower, false);
+                    if (lower < score && score < upper)
+                        score = -EG_PVS_ETC_mobility(threadID, board, move->next_legals, pv, -upper, -score, false);
+                    board.undo_move(*move);
+                    
+                    if (score > bestscore) {
+                        bestscore = score;
+                        bestmove = move->position;
+                        if (bestscore > lower)
+                            lower = bestscore;
+                    }
                 }
             }
         }
@@ -1159,7 +1207,7 @@ int RXEngine::EG_PVS_deep(const unsigned int threadID, RXBBPatterns& sBoard, con
     
 
     if (sBoard.board.n_empty < EG_DEEP_TO_MEDIUM)
-        return EG_PVS_ETC_mobility(threadID, sBoard.board, pv, alpha, beta, passed);
+        return EG_PVS_ETC_mobility(threadID, sBoard.board, WITHOUT_LEGALS, pv, alpha, beta, passed);
     
     if(abort.load(std::memory_order_relaxed)  || thread_should_stop(threadID))
         return INTERRUPT_SEARCH;
@@ -1957,7 +2005,7 @@ int RXEngine::EG_NWS_XEndCut(const unsigned int threadID, RXBBPatterns& sBoard, 
             sBoard.undo_move(*move);
         } else {
             board.do_move(*move);
-            bestscore = -EG_PVS_ETC_mobility(threadID, board, false, -alpha-1, -alpha, false);
+            bestscore = -EG_PVS_ETC_mobility(threadID, board, WITHOUT_LEGALS, false, -alpha-1, -alpha, false);
             board.undo_move(*move);
         }
         
@@ -1984,7 +2032,7 @@ int RXEngine::EG_NWS_XEndCut(const unsigned int threadID, RXBBPatterns& sBoard, 
                 sBoard.undo_move(*iter);
             } else {
                 board.do_move(*iter);
-                score = -EG_PVS_ETC_mobility(threadID, board, false, -alpha-1, -alpha, false);
+                score = -EG_PVS_ETC_mobility(threadID, board, WITHOUT_LEGALS, false, -alpha-1, -alpha, false);
                 board.undo_move(*iter);
             }
              
@@ -2133,7 +2181,7 @@ void RXEngine::EG_PVS_root(RXBBPatterns& sBoard, const int selectivity, const in
     } else if (board.n_empty < EG_MEDIUM_HI_TO_LOW) {
         bestscore = -EG_PVS_ETC_LTT(masterID, board, WITHOUT_LEGALS, -upper, -lower, false, true);
     } else  if (board.n_empty < EG_DEEP_TO_MEDIUM) {
-        bestscore = -EG_PVS_ETC_mobility(masterID, board, true, -upper, -lower, false);
+        bestscore = -EG_PVS_ETC_mobility(masterID, board, WITHOUT_LEGALS, true, -upper, -lower, false);
     } else {
         bestscore = -EG_PVS_deep(masterID, sBoard, true, selectivity, -upper, -lower, false);
     }
@@ -2190,7 +2238,7 @@ void RXEngine::EG_PVS_root(RXBBPatterns& sBoard, const int selectivity, const in
                 else if (board.n_empty < EG_MEDIUM_HI_TO_LOW)
                     score = -EG_PVS_ETC_LTT(masterID, board, WITHOUT_LEGALS, -lower-1, -lower, false, true);
                 else if (board.n_empty < EG_DEEP_TO_MEDIUM)
-                    score = -EG_PVS_ETC_mobility(masterID, board, false, -lower-1, -lower, false); //simple-PV pv == false ????
+                    score = -EG_PVS_ETC_mobility(masterID, board, WITHOUT_LEGALS, false, -lower-1, -lower, false); //simple-PV pv == false ????
                 else
                     score = -EG_PVS_deep(masterID, sBoard, false, selectivity, -lower-1, -lower, false); //simple-PV pv == false ????
                 
@@ -2209,7 +2257,7 @@ void RXEngine::EG_PVS_root(RXBBPatterns& sBoard, const int selectivity, const in
                     else if (board.n_empty < EG_MEDIUM_HI_TO_LOW)
                         score = -EG_PVS_ETC_LTT(masterID, board, WITHOUT_LEGALS, -upper, -score, false, true);
                     else if (board.n_empty < EG_DEEP_TO_MEDIUM)
-                        score = -EG_PVS_ETC_mobility(masterID, board, true, -upper, -score, false);
+                        score = -EG_PVS_ETC_mobility(masterID, board, WITHOUT_LEGALS, true, -upper, -score, false);
                     else {
                         ++extra_time;
                         //                        *log << "                  [extra time > :" << extra_time << "]" << std::endl;
