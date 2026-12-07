@@ -183,13 +183,16 @@ int RXEngine::EG_alphabeta_parity(const unsigned int threadID, RXBitBoard& board
     }
 #endif
 
-    const unsigned long long  hash_code = board.hashcode();
-
-    // TT local (no lock)
-    auto ltt = LocalTT::probe(board, hash_code, alpha, beta);
-    if (ltt.cutoff) return ltt.score;
-    int lower = ltt.alpha;
-    int upper = ltt.beta;
+//    const unsigned long long  hash_code = board.hashcode();
+//
+//    // TT local (no lock)
+//    auto ltt = LocalTT::probe(board, hash_code, alpha, beta);
+//    if (ltt.cutoff) return ltt.score;
+//    int lower = ltt.alpha;
+//    int upper = ltt.beta;
+    
+    int lower = alpha;
+    int upper = beta;
 
     int score, bestscore = UNDEF_SCORE;
 
@@ -300,7 +303,7 @@ int RXEngine::EG_alphabeta_parity(const unsigned int threadID, RXBitBoard& board
                     // class 1:
                     if (lone_movesBB & bit) {
                         if (move_final_score_5(empties, pos, bit)) {
-                            LocalTT::store(ltt.entry, hash_code, board, score, alpha, upper);
+//                            LocalTT::store(ltt.entry, hash_code, board, score, alpha, upper);
                             return score;
                         }
                         continue;
@@ -320,7 +323,7 @@ int RXEngine::EG_alphabeta_parity(const unsigned int threadID, RXBitBoard& board
                     const unsigned long long bit = 0x1ULL << pos;
                     
                     if (move_final_score_5(empties, pos, bit)){
-                        LocalTT::store(ltt.entry, hash_code, board, score, alpha, upper);
+//                        LocalTT::store(ltt.entry, hash_code, board, score, alpha, upper);
                         return score;
                     }
                 }
@@ -332,7 +335,7 @@ int RXEngine::EG_alphabeta_parity(const unsigned int threadID, RXBitBoard& board
                     const unsigned long long bit = 0x1ULL << pos;
                     
                     if (move_final_score_5(empties, pos, bit)){
-                        LocalTT::store(ltt.entry, hash_code, board, score, alpha, upper);
+//                        LocalTT::store(ltt.entry, hash_code, board, score, alpha, upper);
                         return score;
                     }
                 }
@@ -423,7 +426,7 @@ int RXEngine::EG_alphabeta_parity(const unsigned int threadID, RXBitBoard& board
         }
     }
 
-    LocalTT::store(ltt.entry, hash_code, board, bestscore, alpha, upper);
+//    LocalTT::store(ltt.entry, hash_code, board, bestscore, alpha, upper);
 
     return bestscore;
 }
