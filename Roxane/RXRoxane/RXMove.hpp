@@ -34,6 +34,7 @@ class RXMove {
     unsigned char position;
     unsigned long long square;
     unsigned long long flipped;
+    unsigned long long next_legals;
     int score;
     
     RXMove* next;
@@ -41,7 +42,7 @@ class RXMove {
     RXPattern* pattern;
     RXPattern* undo_pattern;
 
-		RXMove() : position(static_cast<char>(NOMOVE)), square(0ULL), flipped(0ULL), score(0), next(nullptr), pattern(nullptr), undo_pattern(nullptr) {
+		RXMove() : position(static_cast<char>(NOMOVE)), square(0ULL), flipped(0ULL), next_legals(0ULL), score(0), next(nullptr), pattern(nullptr), undo_pattern(nullptr) {
 			pattern = new RXPattern();
 		};
 		

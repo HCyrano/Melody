@@ -258,6 +258,8 @@ class RXEngine: public Runnable {
     static constexpr unsigned int masterID = 0;
     static constexpr bool WITHOUT_FM = false;
 
+    static constexpr unsigned long long WITHOUT_LEGALS = 0ULL;
+
     static const int CONFIDENCE[];
     static const float PERCENTILE[];
     static const int DEPTH_BOOSTER;
@@ -418,8 +420,8 @@ private:
     
     int EG_PVS_ETC_mobility(const unsigned int threadID, RXBitBoard& board, const bool pv, const int alpha, const int beta, const bool passed);
     
-    int EG_PVS_ETC_LTT(const unsigned int threadID, RXBitBoard& board, const int alpha, const int beta, const bool passed, const bool use_SC);
-    int EG_alphabeta_LTT(const unsigned int threadID, RXBitBoard& board, const int alpha, const int beta, const bool passed, const bool use_SC);
+    int EG_PVS_ETC_LTT(const unsigned int threadID, RXBitBoard& board, unsigned long long legal_movesBB, const int alpha, const int beta, const bool passed, const bool use_SC);
+    int EG_alphabeta_LTT(const unsigned int threadID, RXBitBoard& board, unsigned long long legal_movesBB, const int alpha, const int beta, const bool passed, const bool use_SC);
     int EG_alphabeta_parity(const unsigned int threadID, RXBitBoard& board, const int alpha, const int beta, const bool passed, const bool use_SC);
     
     int EG_NWS_XEndCut(const unsigned int threadID, RXBBPatterns& sBoard, const int pvDev, const int selectivity, const int alpha, const bool passed);

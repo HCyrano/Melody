@@ -2394,7 +2394,7 @@ void RXEngine::probcut_end_data(RXHashTable* HT, RXHashTable* PV) {
                 } else if (board.n_empty < EG_MEDIUM_TO_SHALLOW) {
                     score_at_depth = EG_alphabeta_parity(masterID, board, -MAX_SCORE, MAX_SCORE, false);
                 } else if (board.n_empty < EG_MEDIUM_HI_TO_LOW) {
-                    score_at_depth = EG_PVS_ETC_LTT(masterID, board, true, -MAX_SCORE, MAX_SCORE, false);
+                    score_at_depth = EG_PVS_ETC_LTT(masterID, board, WITHOUT_LEGALS, true, -MAX_SCORE, MAX_SCORE, false);
                 } else  if (board.n_empty < EG_DEEP_TO_MEDIUM) {
                     score_at_depth = EG_PVS_ETC_mobility(masterID, sBoard, true, -MAX_SCORE, MAX_SCORE, false);
                 } else {

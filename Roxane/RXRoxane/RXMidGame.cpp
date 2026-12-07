@@ -449,7 +449,7 @@ int RXEngine::MG_PVS_deep(const unsigned int threadID, RXBBPatterns& sBoard, con
     if (pv && use_pv_ext && board.n_empty <= depth_pv_extension) {
         
         if (board.n_empty < EG_MEDIUM_HI_TO_LOW)
-            return EG_PVS_ETC_LTT(threadID, board, true, lower, upper, passed);
+            return EG_PVS_ETC_LTT(threadID, board, WITHOUT_LEGALS, true, lower, upper, passed);
         
         return EG_PVS_ETC_mobility(threadID, board, true, lower, upper, passed);
         
@@ -988,7 +988,7 @@ int RXEngine::MG_PVS_shallow(const unsigned int threadID, RXBBPatterns& sBoard, 
     if (pv && use_pv_ext && (board.n_empty - depth) <= depth_pv_extension) {
         
         if (board.n_empty < EG_MEDIUM_HI_TO_LOW)
-            return EG_PVS_ETC_LTT(threadID, board, true, alpha, beta, passed);
+            return EG_PVS_ETC_LTT(threadID, board, WITHOUT_LEGALS, true, alpha, beta, passed);
         
         return EG_PVS_ETC_mobility(threadID, board, true, alpha, beta, passed);
         
