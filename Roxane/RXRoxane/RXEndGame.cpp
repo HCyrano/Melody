@@ -40,7 +40,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 // RXEngine constants mirror (required for compilation)
-static constexpr int LTT_MIN_EMPTY  = 5; //RXEngine::EG_MEDIUM_TO_SHALLOW-1; // 7-1 = 6
+static constexpr int LTT_MIN_EMPTY  = 6; //RXEngine::EG_MEDIUM_TO_SHALLOW-1; // 7-1 = 6
 static constexpr int LTT_MAX_EMPTY  = RXEngine::EG_MEDIUM_HI_TO_LOW;  // 14
 
 struct LocalTT {
@@ -563,7 +563,7 @@ int RXEngine::EG_alphabeta_LTT(const unsigned int threadID, RXBitBoard& board, u
          } else {
 //            bestmove = PASS;
             board.do_pass();
-            bestscore = -EG_alphabeta_LTT(threadID, board, 0, -upper, -lower, true, false);
+            bestscore = -EG_alphabeta_LTT(threadID, board, WITHOUT_LEGALS, -upper, -lower, true, false);
             board.do_pass();
         }
     }
@@ -662,7 +662,7 @@ int RXEngine::EG_PVS_ETC_LTT(const unsigned int threadID, RXBitBoard& board, uns
             // Skipping JWC order is faster, but JWC tie-breaking for equal scores is lost.
             do {
                 const int pos = std::countr_zero(legal_movesBB);  // Get the index of the lowest set bit
-                legal_movesBB &= legal_movesBB - 1;              // Clear the lowest set bit
+                legal_movesBB &= legal_movesBB - 1;               // Clear the lowest set bit
                 
                 board.generate_flips(pos, *move);
                 
