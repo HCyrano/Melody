@@ -155,7 +155,7 @@ thread_local LocalTT::Entry LocalTT::table[LocalTT::LTT_LEVELS][LocalTT::SIZE];
 /*!
  * \brief  Evaluate a position using a shallow Alphabeta.
  *
- * This function is used when there are 5 or 6 empty squares on the board. Here,
+ * This function is used when there are 5 empty squares on the board. Here,
  * optimizations are in favour of speed instead of efficiency. A simple
  * alphabeta is used because of the low branching factor that makes PVS less
  * efficient.

@@ -66,7 +66,7 @@ void RXEngine::iterative_deepening(RXBBPatterns& sBoard, RXMove* list, int selec
         if(USE_PV_EXTENSION && depth >= MIN_DEPTH_USE_PV_EXTENSION) {
             
             
-            depth_pv_extension = PV_EXTENSION_DEPTH + (depth & 1);
+            depth_pv_extension = PV_EXTENSION_DEPTH - (depth & 1);
             
             if(abs(list->next->score) > 18)
                 depth_pv_extension -= 2;
@@ -451,7 +451,7 @@ int RXEngine::MG_PVS_deep(const unsigned int threadID, RXBBPatterns& sBoard, con
         if (board.n_empty < EG_MEDIUM_HI_TO_LOW)
             return EG_PVS_ETC_LTT(threadID, board, WITHOUT_LEGALS, true, lower, upper, passed);
         
-        return EG_PVS_ETC_mobility(threadID, board, true, lower, upper, passed);
+        return EG_PVS_ETC_mobility(threadID, board, WITHOUT_LEGALS, true, lower, upper, passed);
         
     }
 #endif
@@ -990,7 +990,7 @@ int RXEngine::MG_PVS_shallow(const unsigned int threadID, RXBBPatterns& sBoard, 
         if (board.n_empty < EG_MEDIUM_HI_TO_LOW)
             return EG_PVS_ETC_LTT(threadID, board, WITHOUT_LEGALS, true, alpha, beta, passed);
         
-        return EG_PVS_ETC_mobility(threadID, board, true, alpha, beta, passed);
+        return EG_PVS_ETC_mobility(threadID, board, WITHOUT_LEGALS, true, alpha, beta, passed);
         
     }
 #endif
