@@ -79,7 +79,6 @@ class alignas(32) RXBitBoard {
     static int count_flips_NEON(int pos, unsigned long long P);
     void generate_flips_NEON(const int pos, RXMove& move) const;
     static unsigned long long do_flips_NEON(const int pos, const unsigned long long P, const unsigned long long O);
-    static unsigned long long do_flips_NEON(const int pos1, const int pos2, const unsigned long long P, const unsigned long long O, unsigned long long& res2);
 
     
 #else
@@ -87,7 +86,6 @@ class alignas(32) RXBitBoard {
     static int count_flips_AVX2(int pos, unsigned long long P);
     void generate_flips_AVX2(const int pos, RXMove& move) const;
     static unsigned long long do_flips_AVX2(const int pos, const unsigned long long P, const unsigned long long O);
-    static unsigned long long do_flips_AVX2(const int pos1, const int pos2, const unsigned long long P, const unsigned long long O, unsigned long long& res2);
     
 #endif
 
@@ -163,7 +161,6 @@ class alignas(32) RXBitBoard {
     static inline int count_flips(const int pos, const unsigned long long P);
     inline void generate_flips(const int pos, RXMove& move) const;
     static inline unsigned long long do_flips(const int pos, const unsigned long long P, const unsigned long long O);
-    static inline unsigned long long do_flips(const int pos1, const int pos2, const unsigned long long P, const unsigned long long O, unsigned long long& flipped_2);
 
     /* bool check_move(const int position, const int color) const; */
 
@@ -376,14 +373,6 @@ RX_ALWAYS_INLINE unsigned long long RXBitBoard::do_flips(const int pos, unsigned
 #endif
 }
 
-// dispatch do_flips
-RX_ALWAYS_INLINE unsigned long long RXBitBoard::do_flips(const int pos1, const int pos2, const unsigned long long P, const unsigned long long O, unsigned long long& flipped_2) {
-#ifdef ARCH_ARM_NEON
-    return RXBitBoard::do_flips_NEON(pos1, pos2, P, O, flipped_2);
-#else
-    return RXBitBoard::do_flips_AVX2(pos1, pos2, P, O, flipped_2);
-#endif
-}
 
 
 
@@ -592,10 +581,7 @@ inline int RXBitBoard::final_score_2(const unsigned long long discs_player, cons
     // if no move were available
     if(bestscore == UNDEF_SCORE) {
 
-        unsigned long long flipped_2 = 0;
-        flipped_1 = do_flips(idSquare1, idSquare2, discs_opponent, discs_player, flipped_2);
-
-        if(flipped_1) {
+        if((flipped_1 = do_flips(idSquare1, discs_opponent, discs_player))) {
             ++n_nodes;
             
             const unsigned long long next_O = discs_player ^ flipped_1;
@@ -629,10 +615,10 @@ inline int RXBitBoard::final_score_2(const unsigned long long discs_player, cons
         }
         
         // if needed, try to play on the second & last available square
-        if(flipped_2) {
+        if((flipped_1 = do_flips(idSquare2, discs_opponent, discs_player))) {
             ++n_nodes;
             
-            const unsigned long long next_O = discs_player ^ flipped_2;
+            const unsigned long long next_O = discs_player ^ flipped_1;
             
             int score = 62 - 2*std::popcount(next_O);
             

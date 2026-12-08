@@ -95,10 +95,16 @@ alignas(64) const uint64x2_t MASK_LR_v4[64][4] = {
 
 
 
-static inline unsigned long long flips_NEON(const NeonBoardCtx *ctx, int pos)
+static RX_ALWAYS_INLINE unsigned long long flips_NEON(const unsigned long long P, const unsigned long long O, int pos)
 {
     
     const uint64x2_t one = vdupq_n_u64(1);
+    
+    const uint64x2_t PP  = vdupq_n_u64(P);
+    const uint64x2_t OO  = vdupq_n_u64(O);
+    const uint64x2_t rPP = vdupq_n_u64(__rbitll(P));
+    const uint64x2_t rOO = vdupq_n_u64(__rbitll(O));
+
 
     uint64x2_t flip, oflank0, oflank1;
     
@@ -111,15 +117,15 @@ static inline unsigned long long flips_NEON(const NeonBoardCtx *ctx, int pos)
     const uint64x2_t mask_r1 = m.val[3];
     
     // Precomputed rPP∩mask — parallelizable
-    const uint64x2_t rPPm0 = vandq_u64(ctx->rPP, mask_r0);
-    const uint64x2_t rPPm1 = vandq_u64(ctx->rPP, mask_r1);
+    const uint64x2_t rPPm0 = vandq_u64(rPP, mask_r0);
+    const uint64x2_t rPPm1 = vandq_u64(rPP, mask_r1);
     // Precomputed PP∩mask — masks already in registers
-    const uint64x2_t PPm0 = vandq_u64(ctx->PP, mask_l0);
-    const uint64x2_t PPm1 = vandq_u64(ctx->PP, mask_l1);
+    const uint64x2_t PPm0 = vandq_u64(PP, mask_l0);
+    const uint64x2_t PPm1 = vandq_u64(PP, mask_l1);
 
     // --- right/bottom (bit-reversed) ---
-    oflank0 = vaddq_u64(vornq_u64(ctx->rOO, mask_r0), one);
-    oflank1 = vaddq_u64(vornq_u64(ctx->rOO, mask_r1), one);
+    oflank0 = vaddq_u64(vornq_u64(rOO, mask_r0), one);
+    oflank1 = vaddq_u64(vornq_u64(rOO, mask_r1), one);
     oflank0 = vandq_u64(rPPm0, oflank0);
     oflank1 = vandq_u64(rPPm1, oflank1);
     oflank0 = vqsubq_u64(oflank0, one);
@@ -128,8 +134,8 @@ static inline unsigned long long flips_NEON(const NeonBoardCtx *ctx, int pos)
     flip = vreinterpretq_u64_u8(vrev64q_u8(vrbitq_u8(vreinterpretq_u8_u64(flip))));
 
     // --- left/top (regular-bit) ---
-    oflank0 = vaddq_u64(vornq_u64(ctx->OO, mask_l0), one);
-    oflank1 = vaddq_u64(vornq_u64(ctx->OO, mask_l1), one);
+    oflank0 = vaddq_u64(vornq_u64(OO, mask_l0), one);
+    oflank1 = vaddq_u64(vornq_u64(OO, mask_l1), one);
     oflank0 = vandq_u64(PPm0, oflank0);
     oflank1 = vandq_u64(PPm1, oflank1);
     oflank0 = vqsubq_u64(oflank0, one);
@@ -139,27 +145,16 @@ static inline unsigned long long flips_NEON(const NeonBoardCtx *ctx, int pos)
     return vgetq_lane_u64(vorrq_u64(flip, vextq_u64(flip, flip, 1)), 0);
 }
 
-unsigned long long RXBitBoard::do_flips_NEON(const int pos1, const int pos2, const unsigned long long P, const unsigned long long O, unsigned long long& res2) {
-    
-    //Prepare the context for both positions
-    NeonBoardCtx ctx(P, O);
-    
-    // Pipeline calculations, reusing hot registers
-    res2 = flips_NEON(&ctx, pos2);
-    return flips_NEON(&ctx, pos1);
-}
 
 unsigned long long RXBitBoard::do_flips_NEON(const int pos, const unsigned long long P, const unsigned long long O) {
     
-    //Prepare the context for the position
-    NeonBoardCtx ctx(P, O);
     
-    return flips_NEON(&ctx, pos);
+    return flips_NEON(P, O, pos);
 }
 
 void RXBitBoard::generate_flips_NEON(const int pos, RXMove& move) const {
     
-    move.flipped = do_flips_NEON(pos, discs[player], discs[player^1]);
+    move.flipped = flips_NEON(discs[player], discs[player^1], pos);
     move.square = 0X1ULL << pos;
     move.position = pos;
 

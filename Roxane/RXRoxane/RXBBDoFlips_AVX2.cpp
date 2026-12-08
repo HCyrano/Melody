@@ -125,12 +125,15 @@ const V8DI LR_MASK[66] = {
  * Compute flipped discs when playing on square pos.
  *
  * @param pos player's move.
- * @param PP , OO  player's & opponent disc pattern.
+ * @param P , O  player's & opponent disc pattern.
  * @return partially reduced flipped disc pattern.
  */
 
-static inline unsigned long long mm_flip(const __m256i PP, const __m256i OO, int pos)
+static RX_ALWAYS_INLINE unsigned long long mm_flip(const unsigned long long P, const unsigned long long O, int pos)
 {
+    const __m256i PP = _mm256_set1_epi64x(P);
+    const __m256i OO = _mm256_set1_epi64x(O);
+
 	__m256i	flip, mask, rP, rS, rE, lO, lF;
 
 	mask = LR_MASK[pos].v4[1];
@@ -159,29 +162,16 @@ static inline unsigned long long mm_flip(const __m256i PP, const __m256i OO, int
 
 }
 
-unsigned long long  RXBitBoard::do_flips_AVX2(const int pos1, const int pos2, const unsigned long long P, const unsigned long long O, unsigned long long& flipped_2) {
-
-    const __m256i PP = _mm256_set1_epi64x(P);
-    const __m256i OO = _mm256_set1_epi64x(O);
-    
-    flipped_2 = mm_flip(PP, OO, pos2);
-
-    return mm_flip(PP, OO, pos1);
-}
-
 
 
 unsigned long long  RXBitBoard::do_flips_AVX2(const int pos, const unsigned long long P, const unsigned long long O) {
-    
-    const __m256i PP = _mm256_set1_epi64x(P);
-    const __m256i OO = _mm256_set1_epi64x(O);
-    
-    return mm_flip(PP, OO, pos);
+        
+    return mm_flip(P, O, pos);
 }
 
 void RXBitBoard::generate_flips_AVX2(const int pos, RXMove& move) const {
 
-    move.flipped = do_flips_AVX2(pos, discs[player], discs[player^1]);
+    move.flipped = mm_flip(discs[player], discs[player^1], pos);
     move.square = 0X1ULL << pos;
     move.position = pos;
 }
