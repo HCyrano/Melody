@@ -16,8 +16,6 @@
  */
 
 
-// forward declaration - définie dans RXBBDoFlips_NEON.cpp
-//unsigned long long flips_NEON(const NeonBoardCtx *ctx, int pos);
 
 inline unsigned int RXBitBoard::count_stable_edge(const unsigned long long P, const unsigned long long O) {
     return std::popcount(RXBitBoard::get_stable_edge(P, O));
