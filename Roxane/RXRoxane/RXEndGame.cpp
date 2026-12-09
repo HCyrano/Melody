@@ -25,133 +25,6 @@
 #include "RXSetting.hpp"
 
 
-// ─────────────────────────────────────────────────────────────────────────────
-// LocalTT — table de transposition locale par thread, sans spinlock
-// Adapted from acepck's pull request for Egaroucid.
-// bestmove testé dans Entry : aucun gain, voire dégradation → non retenu.
-//
-// Couvre les Methodes EG_alphabeta_parity <= n_empty <= EG_PVS_ETC_LTT
-// soit typiquement 5 <= n_empty <= 13
-//
-// Dimensionnement :
-//   LTT_LEVELS = EG_MEDIUM_HI_TO_LOW - 5
-//               = 14 - 5 = 9 niveaux  (indices 0..8 pour n_empty 5..13)
-//   SIZE        = 2048 entrées par niveau (~432 ko par thread, 0 contention)
-// ─────────────────────────────────────────────────────────────────────────────
-
-// RXEngine constants mirror (required for compilation)
-static constexpr int LTT_MIN_EMPTY  = 6; //RXEngine::EG_MEDIUM_TO_SHALLOW-1; // 7-1 = 6
-static constexpr int LTT_MAX_EMPTY  = RXEngine::EG_MEDIUM_HI_TO_LOW;  // 14
-
-struct LocalTT {
-
-    static constexpr int LTT_LEVELS = LTT_MAX_EMPTY - LTT_MIN_EMPTY; // 9 niveaux : 5-13 cases vides
-    static constexpr int SIZE        = 2048;
-    static constexpr int MASK        = SIZE - 1;
-
-    //24 bytes (18 data + 6 padding)
-    struct alignas(32) Entry {
-        unsigned long long player   = 0;
-        unsigned long long opponent = 0;
-        int8_t   lower    = -64;
-        int8_t   upper    =  64;
-    };
-
-    // Défini dans .cpp
-    thread_local static Entry table[LTT_LEVELS][SIZE];
-    
-    struct LookupResult {
-        Entry*  entry;      // nullptr = miss
-        int     alpha;      // alpha potentiellement resserré
-        int     beta;       // beta  potentiellement resserré
-        bool    cutoff;     // true = retourner score immédiatement
-        int     score;      // score à retourner si cutoff == true
-    };
-
-    // Retourne l'entrée si cache hit, nullptr si cache miss
-    static Entry* lookup(const unsigned long long P, const unsigned long long O, const unsigned int n_empty,  const unsigned long long hash) {
-        const int idx = n_empty - LTT_MIN_EMPTY;
-//        assert(idx >= 0 && idx < LTT_LEVELS);
-        Entry* e = &table[idx][hash & MASK];
-        return (e->player == P &&
-                e->opponent == O) ? e : nullptr;
-    }
-
-    // Retourne l'entrée si hit, nullptr si miss
-    static LookupResult probe(const RXBitBoard& board,
-                                     const unsigned long long hash,
-                                     const int alpha, const int beta) {
-        
-        Entry* e = lookup(board.discs[board.player], board.discs[board.player^1], board.n_empty, hash);
-        if (!e)
-            return {nullptr, alpha, beta, false, 0};
-
-        if (e->lower == e->upper) return {e, alpha, beta, true,  e->lower};
-        if (e->lower >= beta)     return {e, alpha, beta, true,  e->lower};
-        if (e->upper <= alpha)    return {e, alpha, beta, true,  e->upper};
-
-        int new_alpha = (e->lower > alpha) ? e->lower : alpha;
-        int new_beta  = (e->upper < beta)  ? e->upper : beta;
-        return {e, new_alpha, new_beta, false, 0};
-        
-    }
-
-    // Retourne l'entrée si hit, nullptr si miss
-    static LookupResult probe(const unsigned long long P,
-                              const unsigned long long O,
-                              const unsigned int n_empty,
-                              const unsigned long long hash,
-                              const int alpha, const int beta) {
-        
-        Entry* e = lookup(P, O, n_empty, hash);
-        if(e)
-            return {e, e->lower, e->upper, false, 0};
-        return {nullptr, alpha, beta, false, 0};
-
-
-    }
-
-    // Passer alpha originale (avant resserrement), beta courant
-    static void store(Entry* e, unsigned long long hash,
-                      const RXBitBoard& board, int score, int alpha, int beta) {
-        
-        const unsigned long long P = board.discs[board.player];
-        const unsigned long long O = board.discs[board.player^1];
-        
-        // cas PASS : même n_empty => même niveau, 1 chance sur SIZE que le fils écrase le slot
-        // du parent. On revalide e (P, O) avant la mise à jour incrémentale.
-        if (!e || e->player != P || e->opponent != O) {
-            const int idx = board.n_empty - LTT_MIN_EMPTY;
-            e = &table[idx][hash & MASK];
-            e->player   = P;
-            e->opponent = O;
-            e->lower    = -64;
-            e->upper    =  64;
-        }
-        if (score <= alpha) {
-            if (score < e->upper) e->upper = static_cast<int8_t>(score);
-        } else if (score >= beta) {
-            if (score > e->lower) e->lower = static_cast<int8_t>(score);
-        } else {
-            e->lower = e->upper = static_cast<int8_t>(score);
-        }
-    }
-    
-    // Prefetch de la ligne de cache de l'entrée (on va probablement store() après)
-    static inline void prefetch(const unsigned int n_empty, const unsigned long long hash) {
-        RX_PREFETCH(&table[n_empty-LTT_MIN_EMPTY][hash & MASK]);
-    }
-
-};
-
-
-// ─────────────────────────────────────────────
-// Définition obligatoire du stockage thread_local
-// (une seule TU, sinon linker error)
-// ─────────────────────────────────────────────
-thread_local LocalTT::Entry LocalTT::table[LocalTT::LTT_LEVELS][LocalTT::SIZE];
-
-
 /*!
  * \brief  Evaluate a position using a shallow Alphabeta.
  *
@@ -455,7 +328,8 @@ int RXEngine::EG_alphabeta_LTT(const unsigned int threadID, RXBitBoard& board, u
     const unsigned long long  hash_code = board.hashcode();
 
     // TT local (no lock)
-    auto ltt = LocalTT::probe(board, hash_code, alpha, beta);
+    LocalTT& tt = threads[threadID].tt;     // une fois en début de fonction
+    auto ltt = tt.probe(board, hash_code, alpha, beta);
     if (ltt.cutoff) return ltt.score;
     int lower = ltt.alpha;
     int upper = ltt.beta;
@@ -568,7 +442,7 @@ int RXEngine::EG_alphabeta_LTT(const unsigned int threadID, RXBitBoard& board, u
         }
     }
         
-    LocalTT::store(ltt.entry, hash_code, board, bestscore, alpha, upper);
+    tt.store(ltt.entry, hash_code, board, bestscore, alpha, upper);
 
     return bestscore;
 }
@@ -624,7 +498,8 @@ int RXEngine::EG_PVS_ETC_LTT(const unsigned int threadID, RXBitBoard& board, uns
     const unsigned long long  hash_code = board.hashcode();
 
     // TT local (no lock)
-    auto ltt = LocalTT::probe(board, hash_code, alpha, beta);
+    LocalTT& tt = threads[threadID].tt;     // une fois en début de fonction
+    auto ltt = tt.probe(board, hash_code, alpha, beta);
     if (ltt.cutoff) return ltt.score;
     int lower = ltt.alpha;
     int upper = ltt.beta;
@@ -686,10 +561,10 @@ int RXEngine::EG_PVS_ETC_LTT(const unsigned int threadID, RXBitBoard& board, uns
 #ifdef USE_ETC
                 const unsigned long long next_hashcode = RXBitBoard::hashcode(next_P, next_O);
                 
-                auto etc_ltt = LocalTT::probe(next_P, next_O, etc_depth, next_hashcode, lower, upper);
+                auto etc_ltt = tt.probe(next_P, next_O, etc_depth, next_hashcode, lower, upper);
                 if (etc_ltt.entry) {
                     if(-etc_ltt.beta>=upper) {
-                        LocalTT::store(ltt.entry, hash_code, board, -etc_ltt.beta, alpha, upper);
+                        tt.store(ltt.entry, hash_code, board, -etc_ltt.beta, alpha, upper);
                         return -etc_ltt.beta;
                     }
                     //remove from list
@@ -711,7 +586,7 @@ int RXEngine::EG_PVS_ETC_LTT(const unsigned int threadID, RXBitBoard& board, uns
 
             // Tous les coups éliminés par ETC
             if(previous == list && bestscore != UNDEF_SCORE) {
-                LocalTT::store(ltt.entry, hash_code, board, bestscore, alpha, upper);
+                tt.store(ltt.entry, hash_code, board, bestscore, alpha, upper);
                 return bestscore;
             }
             
@@ -750,7 +625,7 @@ int RXEngine::EG_PVS_ETC_LTT(const unsigned int threadID, RXBitBoard& board, uns
                                 lower = bestscore;
                         }
                         if (lower >= upper) {
-                            LocalTT::store(ltt.entry, hash_code, board, bestscore, alpha, upper);
+                            tt.store(ltt.entry, hash_code, board, bestscore, alpha, upper);
                             return bestscore;
                         }
                         continue;
@@ -827,10 +702,11 @@ int RXEngine::EG_PVS_ETC_LTT(const unsigned int threadID, RXBitBoard& board, uns
     }
 
 
-    LocalTT::store(ltt.entry, hash_code, board, bestscore, alpha, upper);
+    tt.store(ltt.entry, hash_code, board, bestscore, alpha, upper);
 
     return bestscore;
 }
+
 
 /*!
  * \brief Evaluate a position with a deep Principal Variation Search algorithm.

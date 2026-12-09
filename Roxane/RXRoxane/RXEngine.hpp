@@ -160,6 +160,124 @@ public:
 };
 
 
+// ─────────────────────────────────────────────────────────────────────────────
+// LocalTT — table de transposition locale par thread, sans spinlock
+// Adapted from acepck's pull request for Egaroucid.
+// bestmove testé dans Entry : aucun gain, voire dégradation → non retenu.
+//
+// Couvre les Methodes EG_alphabeta_LTT <= n_empty <= EG_PVS_ETC_LTT
+// soit typiquement 6 <= n_empty <= 13
+//
+// Dimensionnement :
+//   LTT_LEVELS = 13-6 = indices 0..7 pour n_empty 6..13)
+//   SIZE        = 2048 entrées par niveau (~448 ko par thread, 0 contention)
+// ─────────────────────────────────────────────────────────────────────────────
+
+
+
+struct LocalTT {
+
+    // RXEngine constants mirror (required for compilation)
+    static constexpr int LTT_MIN_EMPTY  = 6;
+    static constexpr int LTT_MAX_EMPTY  = 13;
+
+    static constexpr int LTT_LEVELS = LTT_MAX_EMPTY - LTT_MIN_EMPTY; // 9 niveaux : 5-13 cases vides
+    static constexpr int SIZE        = 2048;
+    static constexpr int MASK        = SIZE - 1;
+
+    //24 bytes (18 data + 6 padding)
+    // Sans initialiseurs : tout à zéro (P=O=0 ne correspond à aucune position réelle,
+    struct alignas(32) Entry {
+            unsigned long long player;
+            unsigned long long opponent;
+            int8_t lower;
+            int8_t upper;
+    };
+        
+    struct LookupResult {
+        Entry*  entry;      // nullptr = miss
+        int     alpha;      // alpha potentiellement resserré
+        int     beta;       // beta  potentiellement resserré
+        bool    cutoff;     // true = retourner score immédiatement
+        int     score;      // score à retourner si cutoff == true
+    };
+
+    alignas(64) Entry table[LTT_LEVELS][SIZE];
+
+    // Retourne l'entrée si cache hit, nullptr si cache miss
+    Entry* lookup(unsigned long long P, unsigned long long O,
+                  unsigned int n_empty, unsigned long long hash) {
+        Entry* e = &table[n_empty - LTT_MIN_EMPTY][hash & MASK];
+        return (e->player == P && e->opponent == O) ? e : nullptr;
+    }
+
+    // Retourne l'entrée si hit, nullptr si miss
+    LookupResult probe(const RXBitBoard& board,
+                                     const unsigned long long hash,
+                                     const int alpha, const int beta) {
+        
+        Entry* e = lookup(board.discs[board.player], board.discs[board.player^1], board.n_empty, hash);
+        if (!e)
+            return {nullptr, alpha, beta, false, 0};
+
+        if (e->lower == e->upper) return {e, alpha, beta, true,  e->lower};
+        if (e->lower >= beta)     return {e, alpha, beta, true,  e->lower};
+        if (e->upper <= alpha)    return {e, alpha, beta, true,  e->upper};
+
+        int new_alpha = (e->lower > alpha) ? e->lower : alpha;
+        int new_beta  = (e->upper < beta)  ? e->upper : beta;
+        return {e, new_alpha, new_beta, false, 0};
+        
+    }
+
+    // Retourne l'entrée si hit, nullptr si miss
+    LookupResult probe(const unsigned long long P,
+                              const unsigned long long O,
+                              const unsigned int n_empty,
+                              const unsigned long long hash,
+                              const int alpha, const int beta) {
+        
+        Entry* e = lookup(P, O, n_empty, hash);
+        if(e)
+            return {e, e->lower, e->upper, false, 0};
+        return {nullptr, alpha, beta, false, 0};
+
+
+    }
+
+    // Passer alpha originale (avant resserrement), beta courant
+    void store(Entry* e, unsigned long long hash,
+                      const RXBitBoard& board, int score, int alpha, int beta) {
+        
+        const unsigned long long P = board.discs[board.player];
+        const unsigned long long O = board.discs[board.player^1];
+        
+        // cas PASS : même n_empty => même niveau, 1 chance sur SIZE que le fils écrase le slot
+        // du parent. On revalide e (P, O) avant la mise à jour incrémentale.
+        if (!e || e->player != P || e->opponent != O) {
+            const int idx = board.n_empty - LTT_MIN_EMPTY;
+            e = &table[idx][hash & MASK];
+            e->player   = P;
+            e->opponent = O;
+            e->lower    = -64;
+            e->upper    =  64;
+        }
+        if (score <= alpha) {
+            if (score < e->upper) e->upper = static_cast<int8_t>(score);
+        } else if (score >= beta) {
+            if (score > e->lower) e->lower = static_cast<int8_t>(score);
+        } else {
+            e->lower = e->upper = static_cast<int8_t>(score);
+        }
+    }
+    
+    // Prefetch de la ligne de cache de l'entrée (on va probablement store() après)
+    inline void prefetch(const unsigned int n_empty, const unsigned long long hash) {
+        RX_PREFETCH(&table[n_empty-LTT_MIN_EMPTY][hash & MASK]);
+    }
+
+};
+
 class RXThread {
     
 public:
@@ -184,7 +302,7 @@ public:
     std::vector<RXSplitPoint> splitPointStack;
     
     RXMove _move[61][34];
-    
+    LocalTT tt;
     
     std::mutex lock;
     std::condition_variable  cond;
@@ -194,7 +312,7 @@ public:
     
     //le parametre maxThread est utile pour splitPointStack
     RXThread(int maxThreads, unsigned int maxActiveSplitPoint = 8) : splitPoint(nullptr), activeSplitPoints(0),
-    splitPointStack(maxActiveSplitPoint, RXSplitPoint(maxThreads)) {
+    splitPointStack(maxActiveSplitPoint, RXSplitPoint(maxThreads)), tt() {
                 
     }
     
@@ -207,7 +325,7 @@ public:
         splitPoint(o.splitPoint),
         activeSplitPoints(o.activeSplitPoints.load()),
         splitPointStack(std::move(o.splitPointStack)),
-        state(o.state.load())
+        state(o.state.load()), tt()
     {
         std::memcpy(_move, o._move, sizeof(_move));
     }
