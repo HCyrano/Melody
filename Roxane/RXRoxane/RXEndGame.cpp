@@ -50,7 +50,7 @@ struct LocalTT {
     static constexpr int MASK        = SIZE - 1;
 
     //24 bytes (18 data + 6 padding)
-    struct Entry {
+    struct alignas(32) Entry {
         unsigned long long player   = 0;
         unsigned long long opponent = 0;
         int8_t   lower    = -64;
