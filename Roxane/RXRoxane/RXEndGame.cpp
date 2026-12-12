@@ -89,10 +89,8 @@ int RXEngine::EG_alphabeta_parity(const unsigned int threadID, RXBitBoard& board
                 ++board.n_nodes;
                 
 #ifdef USE_ENHANCED_STABLILITY
-                    
-                int diff_discs = 60 - 2*std::popcount(next_P);
-                    
-                if ((lower <= -stability_threshold[4]) || (lower <= 0 && (diff_discs >= (lower + 6)))){
+                                        
+                if ((lower <= -stability_threshold[4]) || (lower <= 0 && ((60 - 2*std::popcount(next_P)) >= (lower + 6)))){
                     int stability_bound = 2 * RXBitBoard::get_stability(next_O, next_P) - 64;
                     if ( stability_bound >= upper ) {
 //                        LocalTT::store(ltt.entry, hash_code, board, stability_bound, alpha, upper);
@@ -121,9 +119,8 @@ int RXEngine::EG_alphabeta_parity(const unsigned int threadID, RXBitBoard& board
                     
 #ifdef USE_ENHANCED_STABLILITY
                     
-                    int diff_discs = 60 - 2*std::popcount(next_P);
                     
-                    if ((lower <= -stability_threshold[4]) || (lower <= 0 && (diff_discs >= (lower + 6)))){
+                    if ((lower <= -stability_threshold[4]) || (lower <= 0 && ((60 - 2*std::popcount(next_P)) >= (lower + 6)))){
                         score = 2 * RXBitBoard::get_stability(next_O, next_P) - 64;
                         if ( score >= upper ) {
 //                            LocalTT::store(ltt.entry, hash_code, board, score, alpha, upper);
@@ -1335,12 +1332,12 @@ int RXEngine::EG_PVS_deep(const unsigned int threadID, RXBBPatterns& sBoard, con
                 const int o = p^1;
 
                 if(board.n_empty > EG_DEEP_TO_MEDIUM && lower >= -48) {
-
+                    
                     
                     int lower_probcut = -MAX_SCORE;
                     int upper_probcut =  MAX_SCORE;
                     probcut_bounds(board, std::max(EG_HIGH_SELECT, std::min(selectivity-1, NO_SELECT-2)), board.n_empty, (8+(board.n_empty & 1)), 0, lower, upper, lower_probcut, upper_probcut);
-
+                    
                     for(RXMove* iter = list->next; iter!=nullptr; iter = iter->next) {
                         
                         sBoard.patterns_update(*iter);
@@ -1406,28 +1403,30 @@ int RXEngine::EG_PVS_deep(const unsigned int threadID, RXBBPatterns& sBoard, con
                         }
                         
                         
-                        
                         if(eval_move > upper_probcut) {
-                            
                             eval_move /= 2;
                             eval_move += 12;
                             
                         } else if(lower_probcut > eval_move ) {
-                            
                             eval_move /= 2;
                             eval_move -= 12;
                             
                         }
-                    
-                    int mobility = RXBitBoard::get_mobility(board.discs[o], board.discs[p]);
-                    int edge_stability = RXBitBoard::get_edge_stability(board.discs[p], board.discs[o]);
-                    if(board.n_empty < 27 && 22 < board.n_empty) {
-                        mobility = 4*mobility/3 - edge_stability/6;
-                    } else if(board.n_empty <= 22) {
-                        mobility = 3*mobility/2 - edge_stability/4;
-                    }
-                    
-                    iter->score += mobility - eval_move;
+
+                        int mobility = RXBitBoard::get_mobility(board.discs[o], board.discs[p]);
+                        
+                        if(board.n_empty <= 26) {
+                            const int edge_stability = RXBitBoard::get_edge_stability(board.discs[p], board.discs[o]);
+                            if(board.n_empty > 22) {
+                                mobility = 4*mobility/3 - edge_stability/6;
+                            } else {
+                                mobility = 3*mobility/2 - edge_stability/4;
+                            }
+                        }
+                        
+                        iter->score += mobility - eval_move;
+                        
+                        iter->score -= eval_move;
                     
                     sBoard.undo_move(*iter);
                 }
@@ -2318,27 +2317,18 @@ void RXEngine::EG_driver(RXBBPatterns& sBoard, int selectivity, int end_selectiv
     
     //utiliser directement "list->next->score" provoque un bug d'affichage 25/03/2025
     int score = list->next->score;
+    //Round to even toward zero
     score -= score % 2;
     
-    score = std::min(64, std::max(-64, score));
+    //clamp score in [-64, 64]
+    score = std::clamp(score, -64, 64);
     
+    //even floor
+    const int s_alpha = std::max(-64, even_floor(search_alpha));
     
-    int s_alpha = search_alpha;
-    if(s_alpha<0) {
-        s_alpha += s_alpha%2;
-    } else {
-        s_alpha -= s_alpha%2;
-    }
+    //even ceil
+    const int s_beta  = std::min( 64, even_ceil(search_beta));
     
-    int s_beta  = search_beta;
-    if(s_beta<0) {
-        s_beta  -= s_beta%2;
-    } else {
-        s_beta  += s_beta%2;
-    }
-    
-    s_alpha = std::max(-64, s_alpha);
-    s_beta  = std::min( 64, s_beta);
     
 #ifdef SOLVER_DRIVER
     for(selectivity = 2; !abort.load(std::memory_order_relaxed)  && selectivity <= end_selectivity; selectivity+=(selectivity == NO_SELECT? 1:(NO_SELECT-selectivity)))
@@ -2363,22 +2353,9 @@ void RXEngine::EG_driver(RXBBPatterns& sBoard, int selectivity, int end_selectiv
         
         sBoard.board.n_nodes = 0;
         
-        
-        int alpha = std::max(s_alpha, std::min(s_beta-1, score - 1));
-        int beta  = std::min(s_beta, std::max(s_alpha+1, score + 1));
-        
-        //always even window
-        if(alpha<0) {
-            alpha += alpha%2 ;
-        } else {
-            alpha -= alpha%2;
-        }
-        
-        if(beta<0) {
-            beta  -= beta%2;
-        } else {
-            beta  += beta%2;
-        }
+        int alpha, beta;
+        endgame_odd_window(s_alpha, s_beta, score, score-1, score+1, alpha, beta);
+
         
         //high score >= 48 skip selectivity stage
         if (selectivity == EG_HIGH_SELECT && abs(alpha) > 48) {
@@ -2389,7 +2366,7 @@ void RXEngine::EG_driver(RXBBPatterns& sBoard, int selectivity, int end_selectiv
                 selectivity = NO_SELECT;
             selectivity = std::min(selectivity, end_selectivity);
         }
-        
+
 //        std::cout << "EG search   : selectivity = " << selectivity << " window [" << alpha << " :"<< beta << "]" <<std::endl;
 
         EG_PVS_root(sBoard, selectivity, alpha, beta, list);
@@ -2403,42 +2380,25 @@ void RXEngine::EG_driver(RXBBPatterns& sBoard, int selectivity, int end_selectiv
             
             //std::cout << "                  EG research : [" << alpha << " < " << list->next->score << " < " << beta << "]" <<std::endl;
             
+            int next_alpha = alpha;
+            int next_beta  = beta;
+
             if (score <= alpha) {
-                
-                if(alpha <= s_alpha)
+                if (alpha <= s_alpha)
                     break;
-                
-                left *=2;
-                
-                alpha = score - left;
-                
+
+                left *= 2;
+                next_alpha = score - left;
             } else if (score >= beta) {
-                
-                if(beta >= s_beta)
+                if (beta >= s_beta)
                     break;
-                
-                right *=2;
-                
-                beta  = score + right;
+
+                right *= 2;
+                next_beta = score + right;
             }
             
-            
-            alpha = std::max(s_alpha, std::min(s_beta-1, alpha));
-            beta  = std::min(s_beta, std::max(s_alpha+1, beta ));
-            
-            //search window has always peers limits
-            if(alpha<0) {
-                alpha += alpha%2;
-            } else {
-                alpha -= alpha%2;
-            }
-            
-            if(beta<0) {
-                beta  -= beta%2;
-            } else {
-                beta  += beta%2;
-            }
-            
+            endgame_odd_window(s_alpha, s_beta, score, next_alpha, next_beta, alpha, beta);
+
 //            std::cout << "EG research : selectivity = " << selectivity << " window [" << alpha << " :"<< beta << "]" <<std::endl;
 
             EG_PVS_root(sBoard, selectivity, alpha, beta, list);

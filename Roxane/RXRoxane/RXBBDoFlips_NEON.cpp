@@ -25,6 +25,7 @@
 
 #include "RXBitBoard.hpp"
 
+#pragma once
 
 alignas(64) const uint64x2_t MASK_LR_v4[64][4] = {
     {{ 0x00000000000000fe, 0x0101010101010100 }, { 0x8040201008040200, 0x0000000000000000 }, { 0x0000000000000000, 0x0000000000000000 }, { 0x0000000000000000, 0x0000000000000000 }},
@@ -104,9 +105,6 @@ static RX_ALWAYS_INLINE unsigned long long flips_NEON(const unsigned long long P
     const uint64x2_t OO  = vdupq_n_u64(O);
     const uint64x2_t rPP = vdupq_n_u64(__rbitll(P));
     const uint64x2_t rOO = vdupq_n_u64(__rbitll(O));
-
-
-    uint64x2_t flip, oflank0, oflank1;
     
     const uint64x2x4_t m = vld1q_u64_x4(
         reinterpret_cast<const uint64_t*>(MASK_LR_v4[pos]));
@@ -123,26 +121,23 @@ static RX_ALWAYS_INLINE unsigned long long flips_NEON(const unsigned long long P
     const uint64x2_t PPm0 = vandq_u64(PP, mask_l0);
     const uint64x2_t PPm1 = vandq_u64(PP, mask_l1);
 
-    // --- right/bottom (bit-reversed) ---
-    oflank0 = vaddq_u64(vornq_u64(rOO, mask_r0), one);
-    oflank1 = vaddq_u64(vornq_u64(rOO, mask_r1), one);
-    oflank0 = vandq_u64(rPPm0, oflank0);
-    oflank1 = vandq_u64(rPPm1, oflank1);
-    oflank0 = vqsubq_u64(oflank0, one);
-    oflank1 = vqsubq_u64(oflank1, one);
-    flip = vbslq_u64(mask_r1, oflank1, vandq_u64(mask_r0, oflank0));
-    flip = vreinterpretq_u64_u8(vrev64q_u8(vrbitq_u8(vreinterpretq_u8_u64(flip))));
+    // right/bottom (bit-reversed domain), critical path
+    uint64x2_t r0 = vaddq_u64(vornq_u64(rOO, mask_r0), one);
+    uint64x2_t r1 = vaddq_u64(vornq_u64(rOO, mask_r1), one);
+    r0 = vqsubq_u64(vandq_u64(rPPm0, r0), one);
+    r1 = vqsubq_u64(vandq_u64(rPPm1, r1), one);
+    uint64x2_t fr = vbslq_u64(mask_r1, r1, vandq_u64(mask_r0, r0));
+    fr = vreinterpretq_u64_u8(vrev64q_u8(vrbitq_u8(vreinterpretq_u8_u64(fr))));
 
-    // --- left/top (regular-bit) ---
-    oflank0 = vaddq_u64(vornq_u64(OO, mask_l0), one);
-    oflank1 = vaddq_u64(vornq_u64(OO, mask_l1), one);
-    oflank0 = vandq_u64(PPm0, oflank0);
-    oflank1 = vandq_u64(PPm1, oflank1);
-    oflank0 = vqsubq_u64(oflank0, one);
-    oflank1 = vqsubq_u64(oflank1, one);
-    flip = vbslq_u64(mask_l1, oflank1, vbslq_u64(mask_l0, oflank0, flip));
+    // left/top, independent of fr
+    uint64x2_t l0 = vaddq_u64(vornq_u64(OO, mask_l0), one);
+    uint64x2_t l1 = vaddq_u64(vornq_u64(OO, mask_l1), one);
+    l0 = vqsubq_u64(vandq_u64(PPm0, l0), one);
+    l1 = vqsubq_u64(vandq_u64(PPm1, l1), one);
+    const uint64x2_t fl = vbslq_u64(mask_l1, l1, vandq_u64(mask_l0, l0));
 
-    return vgetq_lane_u64(vorrq_u64(flip, vextq_u64(flip, flip, 1)), 0);
+    return vaddvq_u64(vorrq_u64(fl, fr));
+
 }
 
 
