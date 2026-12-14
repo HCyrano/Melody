@@ -146,28 +146,28 @@ void RXEngine::sort_moves(const unsigned int threadID, const bool endgame, RXBBP
                     //Idea: if there is a hashmove and it didn't cause a cutoff, it's probably an all-node.
                     if(!hashMove && depth>(endgame? 18:20)) { //from endgame 36 / midgame 40
                         
-                        if((board.n_empty & 1) == 0)
+                        if((board.n_empty & 1) == 1)
                             eval_move = -PVS_last_ply<WITHOUT_FM>(threadID, sBoard, true, DEPTH_6, -upper_probcut, -lower_probcut, false);
                         else
                             eval_move = -PVS_last_ply<WITHOUT_FM>(threadID, sBoard, true, DEPTH_5, -upper_probcut, -lower_probcut, false);
                         
                     } else if(depth>(endgame? 12:14)) { //from endgame 24 / midgame 28
                         
-                        if((board.n_empty & 1) == 0)
+                        if((board.n_empty & 1) == 1)
                             eval_move = -PVS_last_ply<WITHOUT_FM>(threadID, sBoard, true, DEPTH_4, -upper_probcut, -lower_probcut, false);
                         else
                             eval_move = -alphabeta_last_three_ply<WITHOUT_FM>(threadID, sBoard, true, -upper_probcut, -lower_probcut, false);
                         
                     } else if(depth>8) { //from midgame 16
                         
-                        if((board.n_empty & 1) == 0)
+                        if((board.n_empty & 1) == 1)
                             eval_move = -alphabeta_last_two_ply<WITHOUT_FM>(threadID, sBoard, -upper_probcut, -lower_probcut, false);
                         else
                             eval_move = -alphabeta_last_three_ply<WITHOUT_FM>(threadID, sBoard, true, -upper_probcut, -lower_probcut, false);
                         
                     } else { //from midgame 10
                         
-                        if((board.n_empty & 1) == 0) {
+                        if((board.n_empty & 1) == 1) {
                             
                             eval_move = -alphabeta_last_two_ply<WITHOUT_FM>(threadID, sBoard, -upper_probcut, -lower_probcut, false);
                             

@@ -654,26 +654,26 @@ int RXEngine::MG_PVS_deep(const unsigned int threadID, RXBBPatterns& sBoard, con
                                 
                                 if(depth >= 26) {
                                     
-                                    if((board.n_empty & 1) == 0)
+                                    if((board.n_empty & 1) == 1)
                                         iter->score += PVS_last_ply<WITHOUT_FM>(threadID, sBoard, true, DEPTH_6, -upper_probcut , -lower_probcut, false); //without FM for sort
                                     else
                                         iter->score += PVS_last_ply<WITHOUT_FM>(threadID, sBoard, true, DEPTH_5, -upper_probcut , -lower_probcut, false); //without FM for sort
                                     
                                 } else if(depth >= 20) {
                                     
-                                    if((board.n_empty & 1) == 0)
+                                    if((board.n_empty & 1) == 1)
                                         iter->score += PVS_last_ply<WITHOUT_FM>(threadID, sBoard, true, DEPTH_4, -upper_probcut , -lower_probcut, false); //without FM for sort
                                     else
                                         iter->score += alphabeta_last_three_ply<WITHOUT_FM>(threadID, sBoard, true, -upper_probcut , -lower_probcut, false); //without FM for sort
                                     
                                 } else if(depth >= 14) {
                                     
-                                    if((board.n_empty & 1) == 0)
+                                    if((board.n_empty & 1) == 1)
                                         iter->score += alphabeta_last_two_ply<WITHOUT_FM>(threadID, sBoard, -upper_probcut , -lower_probcut, false); //without FM for sort
                                     else
                                         iter->score += alphabeta_last_three_ply<WITHOUT_FM>(threadID, sBoard, true, -upper_probcut , -lower_probcut, false); //without FM for sort
                                     
-                                } else  if((board.n_empty & 1) == 0) {
+                                } else  if((board.n_empty & 1) == 1) {
                                     
                                     iter->score += alphabeta_last_two_ply<WITHOUT_FM>(threadID, sBoard, -upper_probcut , -lower_probcut, false); //without FM for sort
                                     

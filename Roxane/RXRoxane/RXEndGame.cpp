@@ -390,12 +390,11 @@ int RXEngine::EG_alphabeta_LTT(const unsigned int threadID, RXBitBoard& board, u
             
                 const unsigned long long next_legals = RXBitBoard::get_legal_moves(next_P, next_O);
                 const int weight_mob  =  std::popcount(next_legals) + std::popcount(next_legals & 0x8100000000000081ULL);
-                move->next_legals = next_legals;
                 
                 if (weight_mob <= 1) {   // non-corner forced child
                     
                     board.do_move(*move);
-                    const int score = -EG_alphabeta_parity(threadID, board, move->next_legals, -upper, -lower, false, false);
+                    const int score = -EG_alphabeta_parity(threadID, board, next_legals, -upper, -lower, false, false);
                     board.undo_move(*move);
                     
                     if (score > bestscore) {
@@ -411,6 +410,7 @@ int RXEngine::EG_alphabeta_LTT(const unsigned int threadID, RXBitBoard& board, u
                     continue;
                 }
                 
+                move->next_legals = next_legals;
                 move->score =
                 (weight_mob<<4)
                 - (RXBitBoard::get_corner_stability(next_O)<<2)
@@ -627,7 +627,6 @@ int RXEngine::EG_PVS_ETC_LTT(const unsigned int threadID, RXBitBoard& board, uns
                     
                     const unsigned long long next_legals = RXBitBoard::get_legal_moves(next_P, next_O);
                     const int weight_mob  =  std::popcount(next_legals) + std::popcount(next_legals & 0x8100000000000081ULL);
-                    iter->next_legals = next_legals;
 
                     if (weight_mob <= 1) {   // non-corner forced child
                         RXMove* forced = iter;
@@ -635,7 +634,7 @@ int RXEngine::EG_PVS_ETC_LTT(const unsigned int threadID, RXBitBoard& board, uns
                         prev->next = iter;
 
                         board.do_move(*forced);
-                        const int score = -EG_PVS_ETC_LTT(threadID, board, forced->next_legals, -upper, -lower, false, false);
+                        const int score = -EG_PVS_ETC_LTT(threadID, board, next_legals, -upper, -lower, false, false);
                         board.undo_move(*forced);
 
                         // bestscore may have been set by ETC (upper bound of pruned moves): keep the max
@@ -653,6 +652,8 @@ int RXEngine::EG_PVS_ETC_LTT(const unsigned int threadID, RXBitBoard& board, uns
                     }
 
                     ++board.n_nodes;
+                    
+                    iter->next_legals = next_legals;
 
                     iter->score =
                         (weight_mob << 5)
@@ -995,7 +996,6 @@ int RXEngine::EG_PVS_ETC_mobility(const unsigned int threadID, RXBitBoard& board
                     
                     const unsigned long long next_legals = RXBitBoard::get_legal_moves(next_P, next_O);
                     const int weight_mob  =  std::popcount(next_legals) + std::popcount(next_legals & 0x8100000000000081ULL);
-                    iter->next_legals = next_legals;
 
                     if (weight_mob <= 1) {   // non-corner forced child
                         RXMove* forced = iter;
@@ -1003,7 +1003,7 @@ int RXEngine::EG_PVS_ETC_mobility(const unsigned int threadID, RXBitBoard& board
                         prev->next = iter;
 
                         board.do_move(*forced);
-                        const int score = -EG_PVS_ETC_mobility(threadID, board, forced->next_legals, pv, -upper, -lower, false);
+                        const int score = -EG_PVS_ETC_mobility(threadID, board, next_legals, pv, -upper, -lower, false);
                         board.undo_move(*forced);
 
                         // bestscore may have been set by ETC (upper bound of pruned moves): keep the max
@@ -1029,6 +1029,7 @@ int RXEngine::EG_PVS_ETC_mobility(const unsigned int threadID, RXBitBoard& board
 
                     ++board.n_nodes;
 
+                    iter->next_legals = next_legals;
                     //score for try :
                     iter->score =
                       (weight_mob<<4)
@@ -1371,7 +1372,7 @@ int RXEngine::EG_PVS_deep(const unsigned int threadID, RXBBPatterns& sBoard, con
                         sBoard.do_move(*iter);
                         
                         int eval_move;
-                        if((board.n_empty & 1) == 0) {
+                        if((board.n_empty & 1) == 1) {
                             if(board.n_empty >= 30) {
                                 eval_move = -PVS_last_ply<WITHOUT_FM>(threadID, sBoard, true, DEPTH_6, -MAX_SCORE, -lower_probcut, false);
                             } else if(board.n_empty >= 26) {
