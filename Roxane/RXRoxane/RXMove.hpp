@@ -27,7 +27,7 @@
 #include "RXPattern.hpp"
 
 
-class RXMove {
+class alignas(64) RXMove {
 	
 	public :
 

@@ -181,7 +181,7 @@ struct LocalTT {
     static constexpr int LTT_MIN_EMPTY  = 6;
     static constexpr int LTT_MAX_EMPTY  = 13;
 
-    static constexpr int LTT_LEVELS = LTT_MAX_EMPTY - LTT_MIN_EMPTY; // 9 niveaux : 5-13 cases vides
+    static constexpr int LTT_LEVELS = LTT_MAX_EMPTY - LTT_MIN_EMPTY; // 7 niveaux : 6-12 cases vides
     static constexpr int SIZE        = 2048;
     static constexpr int MASK        = SIZE - 1;
 
@@ -515,7 +515,7 @@ class RXEngine: public Runnable {
 
 public :
     static constexpr int EG_DEEP_TO_MEDIUM = 17;
-    static constexpr int EG_MEDIUM_HI_TO_LOW = LocalTT::LTT_MAX_EMPTY; //14
+    static constexpr int EG_MEDIUM_HI_TO_LOW = LocalTT::LTT_MAX_EMPTY;
     static constexpr int EG_MEDIUM_TO_SHALLOW = 7;
     static constexpr int MIN_DEPTH_USE_ENDCUT = 16;
 

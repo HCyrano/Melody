@@ -1366,7 +1366,6 @@ int RXEngine::EG_PVS_deep(const unsigned int threadID, RXBBPatterns& sBoard, con
 
                 if(board.n_empty > EG_DEEP_TO_MEDIUM && lower >= -48) {
                     
-                    
                     int lower_probcut = -MAX_SCORE;
                     int upper_probcut =  MAX_SCORE;
                     probcut_bounds(board, std::max(EG_HIGH_SELECT, std::min(selectivity-1, NO_SELECT-2)), board.n_empty, (8+(board.n_empty & 1)), 0, lower, upper, lower_probcut, upper_probcut);
@@ -1376,7 +1375,7 @@ int RXEngine::EG_PVS_deep(const unsigned int threadID, RXBBPatterns& sBoard, con
                         sBoard.patterns_update(*iter);
                         
                         sBoard.do_move(*iter);
-                                                                        
+                        
                         int eval_move;
                         if(board.n_empty >= 30) {
                             eval_move = -PVS_last_ply<WITHOUT_FM>(threadID, sBoard, true, DEPTH_4, -MAX_SCORE, -lower_probcut, false);
@@ -1425,7 +1424,7 @@ int RXEngine::EG_PVS_deep(const unsigned int threadID, RXBBPatterns& sBoard, con
                             eval_move = -bestscore_1;
                             
                         }
-                            
+                        
                         
                         if(eval_move > upper_probcut) {
                             eval_move /= 2;
@@ -1436,9 +1435,9 @@ int RXEngine::EG_PVS_deep(const unsigned int threadID, RXBBPatterns& sBoard, con
                             eval_move -= 12;
                             
                         }
-
+                        
                         iter->score -= eval_move;
-
+                        
                         if(board.n_empty <= 30) {
                             
                             int mobility = RXBitBoard::get_mobility(board.discs[o], board.discs[p]);
@@ -1455,9 +1454,9 @@ int RXEngine::EG_PVS_deep(const unsigned int threadID, RXBBPatterns& sBoard, con
                             iter->score += mobility;
                         }
                         
-                    
-                    sBoard.undo_move(*iter);
-                }
+                        
+                        sBoard.undo_move(*iter);
+                    }
                                         
                 } else {
                     
