@@ -164,7 +164,10 @@ int RXEngine::EG_alphabeta_parity(const unsigned int threadID, RXBitBoard& board
                 const unsigned long long lone_movesBB   = lone & legal_movesBB;
                 const unsigned long long parity_movesBB = RXBitBoard::QUADRANT_MASK[board.parity];
 
-                for (RXSquareList* empties = board.empties_list->next; legal_movesBB; empties = empties->next) {
+                RXSquareList* empties = board.empties_list;
+                do{
+                    empties = empties->next;
+                    
                     const int pos = empties->position;
                     const uint64_t bit = 1ULL << pos;
                     
@@ -184,7 +187,7 @@ int RXEngine::EG_alphabeta_parity(const unsigned int threadID, RXBitBoard& board
                     else
                         deferred_even[n_even++] = empties;
 
-                }
+                } while(legal_movesBB);
                 
                 
                 // class 2: odd parity case
@@ -412,7 +415,8 @@ int RXEngine::EG_alphabeta_LTT(const unsigned int threadID, RXBitBoard& board, u
                 
                 move->next_legals = next_legals;
                 move->score =
-                (weight_mob<<4)
+                (weight_mob<<5)
+                + (RXBitBoard::count_potential_moves(next_P, next_O))
                 - (RXBitBoard::get_corner_stability(next_O)<<2)
                 - (((board.parity & RXBitBoard::QUADRANT_ID[pos])>>RXBitBoard::QUADRANT_SHIFT[pos])<<3)
                 + ((move->square & 0x8100000000000081) != 0);
@@ -1033,6 +1037,8 @@ int RXEngine::EG_PVS_ETC_mobility(const unsigned int threadID, RXBitBoard& board
                     //score for try :
                     iter->score =
                       (weight_mob<<4)
+                    + (RXBitBoard::count_potential_moves(next_P, next_O) <<2)
+
                     - (RXBitBoard::get_edge_stability(next_O, next_P)<<2)
                     - ((board.parity & RXBitBoard::QUADRANT_ID[iter->position])>>RXBitBoard::QUADRANT_SHIFT[iter->position]);
                     
@@ -1370,65 +1376,56 @@ int RXEngine::EG_PVS_deep(const unsigned int threadID, RXBBPatterns& sBoard, con
                         sBoard.patterns_update(*iter);
                         
                         sBoard.do_move(*iter);
-                        
+                                                                        
                         int eval_move;
-                        if((board.n_empty & 1) == 1) {
-                            if(board.n_empty >= 30) {
-                                eval_move = -PVS_last_ply<WITHOUT_FM>(threadID, sBoard, true, DEPTH_6, -MAX_SCORE, -lower_probcut, false);
-                            } else if(board.n_empty >= 26) {
-                                eval_move = -PVS_last_ply<WITHOUT_FM>(threadID, sBoard, true, DEPTH_4, -MAX_SCORE, -lower_probcut, false);
-                            } else {
-                                eval_move = -alphabeta_last_two_ply<WITHOUT_FM>(threadID, sBoard, -MAX_SCORE, -lower_probcut, false);
-                            }
+                        if(board.n_empty >= 30) {
+                            eval_move = -PVS_last_ply<WITHOUT_FM>(threadID, sBoard, true, DEPTH_4, -MAX_SCORE, -lower_probcut, false);
+                        } else if(board.n_empty >= 24) {
+                            eval_move = -alphabeta_last_three_ply<WITHOUT_FM>(threadID, sBoard, true, -MAX_SCORE, -lower_probcut, false);
+                        } else if(board.n_empty >= 20) {
+                            eval_move = -alphabeta_last_two_ply<WITHOUT_FM>(threadID, sBoard, -MAX_SCORE, -lower_probcut, false);
                         } else {
-                            if(board.n_empty >= 29) {
-                                eval_move = -PVS_last_ply<WITHOUT_FM>(threadID, sBoard, true, DEPTH_5, -MAX_SCORE, -lower_probcut, false);
-                            } else if(board.n_empty >= 25) {
-                                eval_move = -alphabeta_last_three_ply<WITHOUT_FM>(threadID, sBoard, true, -MAX_SCORE, -lower_probcut, false);
+                            
+                            int bestscore_1 = UNDEF_SCORE; //masquage
+                            
+                            unsigned long long legal_movesBB = RXBitBoard::get_legal_moves(board.discs[o], board.discs[p]);
+                            if(legal_movesBB) {
+                                RXMove& lastMove = threads[threadID]._move[board.n_empty][1];
+                                RXSquareList* empties = board.empties_list;
+                                do {
+                                    empties = empties->next;
+                                    
+                                    const int pos = empties->position;
+                                    const unsigned long long bit = 0x1ULL << pos;
+                                    
+                                    if (legal_movesBB & bit){
+                                        legal_movesBB ^= bit;
+                                        
+                                        board.generate_flips(pos, lastMove);
+                                        sBoard.patterns_update(lastMove);
+                                        ++board.n_nodes;
+                                        
+                                        int score_1 = -sBoard.get_score<WITHOUT_FM>(lastMove);
+                                        if (score_1>bestscore_1)
+                                            bestscore_1 = score_1;
+                                        
+                                        
+                                    }
+                                } while(bestscore_1 < -lower_probcut && legal_movesBB);
+                                
+                                
                             } else {
-                                
-                                int bestscore_1 = UNDEF_SCORE; //masquage
-                                
-                                unsigned long long legal_movesBB = RXBitBoard::get_legal_moves(board.discs[o], board.discs[p]);
-                                if(legal_movesBB) {
-                                    RXMove& lastMove = threads[threadID]._move[board.n_empty][1];
-                                    RXSquareList* empties = board.empties_list;
-                                    do {
-                                        empties = empties->next;
-                                        
-                                        const int pos = empties->position;
-                                        const unsigned long long bit = 0x1ULL << pos;
-                                        
-                                        if (legal_movesBB & bit){
-                                            legal_movesBB ^= bit;
-                                            
-                                            board.generate_flips(pos, lastMove);
-                                            sBoard.patterns_update(lastMove);
-                                            ++board.n_nodes;
-                                            
-                                            int score_1 = -sBoard.get_score<WITHOUT_FM>(lastMove);
-                                            if (score_1>bestscore_1)
-                                                bestscore_1 = score_1;
-                                            
-                                            
-                                        }
-                                    } while(bestscore_1 < -lower_probcut && legal_movesBB);
-                                    
-                                    
-                                } else {
-                                    //PASS
-                                    sBoard.board.do_pass();
-                                    bestscore_1 = -sBoard.get_score<WITHOUT_FM>();
-                                    sBoard.board.do_pass();
-                                    
-                                }
-                                
-                                eval_move = -bestscore_1;
+                                //PASS
+                                sBoard.board.do_pass();
+                                bestscore_1 = -sBoard.get_score<WITHOUT_FM>();
+                                sBoard.board.do_pass();
                                 
                             }
                             
+                            eval_move = -bestscore_1;
+                            
                         }
-                        
+                            
                         
                         if(eval_move > upper_probcut) {
                             eval_move /= 2;
@@ -1477,7 +1474,7 @@ int RXEngine::EG_PVS_deep(const unsigned int threadID, RXBBPatterns& sBoard, con
 
                         iter->score +=
                           sBoard.get_score<WITHOUT_FM>(*iter)
-                        + 6*(RXBitBoard::get_mobility(next_P, next_O))
+                        + 5*(RXBitBoard::get_mobility(next_P, next_O))
                         - RXBitBoard::get_edge_stability(next_O, next_P);
                     }
                     

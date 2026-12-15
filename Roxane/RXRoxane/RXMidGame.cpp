@@ -651,29 +651,20 @@ int RXEngine::MG_PVS_deep(const unsigned int threadID, RXBBPatterns& sBoard, con
                                 
                                 //stable move -> sorting on evaluation
                                 sBoard.do_move(*iter);
-                                
-                                if(depth >= 26) {
+                                                                
+                                if(depth >= 30) {
                                     
-                                    if((board.n_empty & 1) == 1)
-                                        iter->score += PVS_last_ply<WITHOUT_FM>(threadID, sBoard, true, DEPTH_6, -upper_probcut , -lower_probcut, false); //without FM for sort
-                                    else
-                                        iter->score += PVS_last_ply<WITHOUT_FM>(threadID, sBoard, true, DEPTH_5, -upper_probcut , -lower_probcut, false); //without FM for sort
+                                    iter->score += PVS_last_ply<WITHOUT_FM>(threadID, sBoard, true, DEPTH_5, -upper_probcut , -lower_probcut, false); //without FM for sort
                                     
-                                } else if(depth >= 20) {
+                                } else if(depth >= 22) {
                                     
-                                    if((board.n_empty & 1) == 1)
-                                        iter->score += PVS_last_ply<WITHOUT_FM>(threadID, sBoard, true, DEPTH_4, -upper_probcut , -lower_probcut, false); //without FM for sort
-                                    else
-                                        iter->score += alphabeta_last_three_ply<WITHOUT_FM>(threadID, sBoard, true, -upper_probcut , -lower_probcut, false); //without FM for sort
+                                    iter->score += PVS_last_ply<WITHOUT_FM>(threadID, sBoard, true, DEPTH_4, -upper_probcut , -lower_probcut, false); //without FM for sort
                                     
-                                } else if(depth >= 14) {
+                                } else if(depth >= 16) {
                                     
-                                    if((board.n_empty & 1) == 1)
-                                        iter->score += alphabeta_last_two_ply<WITHOUT_FM>(threadID, sBoard, -upper_probcut , -lower_probcut, false); //without FM for sort
-                                    else
-                                        iter->score += alphabeta_last_three_ply<WITHOUT_FM>(threadID, sBoard, true, -upper_probcut , -lower_probcut, false); //without FM for sort
+                                    iter->score += alphabeta_last_three_ply<WITHOUT_FM>(threadID, sBoard, true, -upper_probcut , -lower_probcut, false); //without FM for sort
                                     
-                                } else  if((board.n_empty & 1) == 1) {
+                                } else  if(board.n_empty >= 12) {
                                     
                                     iter->score += alphabeta_last_two_ply<WITHOUT_FM>(threadID, sBoard, -upper_probcut , -lower_probcut, false); //without FM for sort
                                     
@@ -691,7 +682,7 @@ int RXEngine::MG_PVS_deep(const unsigned int threadID, RXBBPatterns& sBoard, con
                                             
                                             const int pos = empties->position;
                                             const unsigned long long bit = 0x1ULL << pos;
-
+                                            
                                             if(legal_movesBB & bit) {
                                                 legal_movesBB ^= bit;
                                                 
@@ -714,6 +705,7 @@ int RXEngine::MG_PVS_deep(const unsigned int threadID, RXBBPatterns& sBoard, con
                                         sBoard.board.do_pass();
                                         
                                     }
+                                    
                                     iter->score += bestscore1;
                                 }
                                 
