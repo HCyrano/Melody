@@ -177,7 +177,6 @@ public:
 
 struct LocalTT {
 
-    // RXEngine constants mirror (required for compilation)
     static constexpr int LTT_MIN_EMPTY  = 6;
     static constexpr int LTT_MAX_EMPTY  = 13;
 
@@ -185,21 +184,22 @@ struct LocalTT {
     static constexpr int SIZE        = 2048;
     static constexpr int MASK        = SIZE - 1;
 
-    //24 bytes (18 data + 6 padding)
-    // Sans initialiseurs : tout à zéro (P=O=0 ne correspond à aucune position réelle,
+    // 24 bytes of data (20 bytes + 4 bytes padding)
+    // alignas(32) : sizeof(Entry) = 32 bytes
+    // Zero-initialized by tt() in RXThread (P=O=0 cannot match a valid position)
     struct alignas(32) Entry {
             unsigned long long player;
             unsigned long long opponent;
-            int8_t lower;
-            int8_t upper;
+            int16_t lower;
+            int16_t upper;
     };
         
     struct LookupResult {
         Entry*  entry;      // nullptr = miss
-        int8_t  alpha;      // alpha potentiellement resserré
-        int8_t  beta;       // beta  potentiellement resserré
-        int8_t  score;      // score à retourner si cutoff == true
+        int     alpha;      // alpha potentiellement resserré
+        int     beta;       // beta  potentiellement resserré
         bool    cutoff;     // true = retourner score immédiatement
+        int     score;      // score à retourner si cutoff == true
     };
 
     alignas(64) Entry table[LTT_LEVELS][SIZE];
@@ -214,19 +214,19 @@ struct LocalTT {
     // Retourne l'entrée si hit, nullptr si miss
     LookupResult probe(const RXBitBoard& board,
                                      const unsigned long long hash,
-                                     const int8_t alpha, const int8_t beta) {
+                                     const int alpha, const int beta) {
         
         Entry* e = lookup(board.discs[board.player], board.discs[board.player^1], board.n_empty, hash);
         if (!e)
-            return {nullptr, alpha, beta, 0, false};
+            return {nullptr, alpha, beta, false, 0};
 
-        if (e->lower == e->upper) return {e, alpha, beta, e->lower, true};
-        if (e->lower >= beta)     return {e, alpha, beta, e->lower, true};
-        if (e->upper <= alpha)    return {e, alpha, beta, e->upper, true,};
+        if (e->lower == e->upper) return {e, alpha, beta, true,  e->lower};
+        if (e->lower >= beta)     return {e, alpha, beta, true,  e->lower};
+        if (e->upper <= alpha)    return {e, alpha, beta, true,  e->upper};
 
-        int8_t new_alpha = (e->lower > alpha) ? e->lower : alpha;
-        int8_t new_beta  = (e->upper < beta)  ? e->upper : beta;
-        return {e, new_alpha, new_beta, 0, false};
+        int new_alpha = (e->lower > alpha) ? e->lower : alpha;
+        int new_beta  = (e->upper < beta)  ? e->upper : beta;
+        return {e, new_alpha, new_beta, false, 0};
         
     }
 
@@ -235,12 +235,12 @@ struct LocalTT {
                               const unsigned long long O,
                               const unsigned int n_empty,
                               const unsigned long long hash,
-                              const int8_t alpha, const int8_t beta) {
+                              const int alpha, const int beta) {
         
         Entry* e = lookup(P, O, n_empty, hash);
         if(e)
-            return {e, e->lower, e->upper, 0, false};
-        return {nullptr, alpha, beta, 0, false};
+            return {e, e->lower, e->upper, false, 0};
+        return {nullptr, alpha, beta, false, 0};
 
 
     }
@@ -263,11 +263,11 @@ struct LocalTT {
             e->upper    =  64;
         }
         if (score <= alpha) {
-            if (score < e->upper) e->upper = static_cast<int8_t>(score);
+            if (score < e->upper) e->upper = static_cast<int16_t>(score);
         } else if (score >= beta) {
-            if (score > e->lower) e->lower = static_cast<int8_t>(score);
+            if (score > e->lower) e->lower = static_cast<int16_t>(score);
         } else {
-            e->lower = e->upper = static_cast<int8_t>(score);
+            e->lower = e->upper = static_cast<int16_t>(score);
         }
     }
     
