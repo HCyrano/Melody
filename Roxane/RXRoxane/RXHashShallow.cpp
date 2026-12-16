@@ -80,8 +80,8 @@ void RXHashShallow::update(const unsigned long long hash_code, const RXBitBoard&
         }
         // Correction instabilité
         if (deepest_val.lower > deepest_val.upper) {
-            deepest_val.lower = (score > alpha) ? static_cast<short>(score) : (short)-MAX_SCORE;
-            deepest_val.upper = (score < beta)  ? static_cast<short>(score) : (short)MAX_SCORE;
+            deepest_val.lower = (score > alpha) ? static_cast<short>(score) : -MAX_SCORE;
+            deepest_val.upper = (score < beta)  ? static_cast<short>(score) :  MAX_SCORE;
             deepest_val.move = move;
         } else if (deepest_val.lower == deepest_val.upper && _date == date) {
             _date++;
@@ -105,8 +105,8 @@ void RXHashShallow::update(const unsigned long long hash_code, const RXBitBoard&
             }
             // Correction instabilité
             if (newest_val.lower > newest_val.upper) {
-                newest_val.lower = (score > alpha) ? static_cast<short>(score) : (short)-MAX_SCORE;
-                newest_val.upper = (score < beta)  ? static_cast<short>(score) : (short)MAX_SCORE;
+                newest_val.lower = (score > alpha) ? static_cast<short>(score) : -MAX_SCORE;
+                newest_val.upper = (score < beta)  ? static_cast<short>(score) :  MAX_SCORE;
                 newest_val.move = move;
             }
             newest_val.date = _date;
@@ -134,8 +134,8 @@ void RXHashShallow::update(const unsigned long long hash_code, const RXBitBoard&
             entry.deepest.discs_O = O;
             deepest_val.depth = depth;
             deepest_val.date  = _date;
-            deepest_val.lower = (score > alpha) ? static_cast<short>(score) : (short)-MAX_SCORE;
-            deepest_val.upper = (score < beta)  ? static_cast<short>(score) : (short)MAX_SCORE;
+            deepest_val.lower = (score > alpha) ? static_cast<short>(score) : -MAX_SCORE;
+            deepest_val.upper = (score < beta)  ? static_cast<short>(score) :  MAX_SCORE;
             deepest_val.move  = move;
             entry.deepest.packed = deepest_val.wide_2_compact();
 
@@ -145,8 +145,8 @@ void RXHashShallow::update(const unsigned long long hash_code, const RXBitBoard&
             entry.newest.discs_O = O;
             newest_val.depth = depth;
             newest_val.date  = _date;
-            newest_val.lower = (score > alpha) ? static_cast<short>(score) : (short)-MAX_SCORE;
-            newest_val.upper = (score < beta)  ? static_cast<short>(score) : (short)MAX_SCORE;
+            newest_val.lower = (score > alpha) ? static_cast<short>(score) : -MAX_SCORE;
+            newest_val.upper = (score < beta)  ? static_cast<short>(score) :  MAX_SCORE;
             newest_val.move  = move;
             entry.newest.packed = newest_val.wide_2_compact();
         }

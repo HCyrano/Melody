@@ -132,8 +132,8 @@ void RXHashTable::update(const unsigned long long hash_code, const RXBitBoard& b
         }
         // Correction instabilité
         if (deepest_val.lower > deepest_val.upper) {
-            deepest_val.lower = (score > alpha) ? static_cast<short>(score) : (short)-MAX_SCORE;
-            deepest_val.upper = (score < beta)  ? static_cast<short>(score) : (short)MAX_SCORE;
+            deepest_val.lower = (score > alpha) ? static_cast<short>(score) : -MAX_SCORE;
+            deepest_val.upper = (score < beta)  ? static_cast<short>(score) :  MAX_SCORE;
             deepest_val.move = move;
         } else if (deepest_val.lower == deepest_val.upper && _date == base_date) {
             _date++;
@@ -156,8 +156,8 @@ void RXHashTable::update(const unsigned long long hash_code, const RXBitBoard& b
             }
             // Correction instabilité
             if (newest_val.lower > newest_val.upper) {
-                newest_val.lower = (score > alpha) ? static_cast<short>(score) : (short)-MAX_SCORE;
-                newest_val.upper = (score < beta)  ? static_cast<short>(score) : (short)MAX_SCORE;
+                newest_val.lower = (score > alpha) ? static_cast<short>(score) : -MAX_SCORE;
+                newest_val.upper = (score < beta)  ? static_cast<short>(score) :  MAX_SCORE;
                 newest_val.move = move;
             }
             newest_val.date = _date;
@@ -191,8 +191,8 @@ void RXHashTable::update(const unsigned long long hash_code, const RXBitBoard& b
             deepest_val.depth = depth;
             deepest_val.date = _date;
             deepest_val.selectivity = selectivity;
-            deepest_val.lower = (score > alpha) ? static_cast<short>(score) : (short)-MAX_SCORE;
-            deepest_val.upper = (score < beta)  ? static_cast<short>(score) : (short)MAX_SCORE;
+            deepest_val.lower = (score > alpha) ? static_cast<short>(score) : -MAX_SCORE;
+            deepest_val.upper = (score < beta)  ? static_cast<short>(score) :  MAX_SCORE;
             deepest_val.move = move;
             
             entry.deepest.packed = deepest_val.wide_2_compact();
@@ -205,8 +205,8 @@ void RXHashTable::update(const unsigned long long hash_code, const RXBitBoard& b
             newest_val.depth = depth;
             newest_val.date = _date;
             newest_val.selectivity = selectivity;
-            newest_val.lower = (score > alpha) ? static_cast<short>(score) : (short)-MAX_SCORE;
-            newest_val.upper = (score < beta)  ? static_cast<short>(score) : (short)MAX_SCORE;
+            newest_val.lower = (score > alpha) ? static_cast<short>(score) : -MAX_SCORE;
+            newest_val.upper = (score < beta)  ? static_cast<short>(score) :  MAX_SCORE;
             newest_val.move = move;
             
             entry.newest.packed = newest_val.wide_2_compact();
@@ -249,9 +249,9 @@ void RXHashTable::update(const unsigned long long hash_code, const RXBitBoard& b
         if (deepest_val.lower > deepest_val.upper) {
             if (score > alpha) {
                 deepest_val.lower = static_cast<short>(score);
-                deepest_val.upper = (short)MAX_SCORE;
+                deepest_val.upper = MAX_SCORE;
             } else {
-                deepest_val.lower = (short)-MAX_SCORE;
+                deepest_val.lower = -MAX_SCORE;
                 deepest_val.upper = static_cast<short>(score);
             }
             deepest_val.move = move;
@@ -276,9 +276,9 @@ void RXHashTable::update(const unsigned long long hash_code, const RXBitBoard& b
             if (newest_val.lower > newest_val.upper) {
                 if (score > alpha) {
                     newest_val.lower = static_cast<short>(score);
-                    newest_val.upper = (short)MAX_SCORE;
+                    newest_val.upper = MAX_SCORE;
                 } else {
-                    newest_val.lower = (short)-MAX_SCORE;
+                    newest_val.lower = -MAX_SCORE;
                     newest_val.upper = static_cast<short>(score);
                 }
                 newest_val.move = move;
@@ -320,9 +320,9 @@ void RXHashTable::update(const unsigned long long hash_code, const RXBitBoard& b
 
             if (score > alpha) {
                 deepest_val.lower = static_cast<short>(score);
-                deepest_val.upper = (short)MAX_SCORE;
+                deepest_val.upper = MAX_SCORE;
             } else {
-                deepest_val.lower = (short)-MAX_SCORE;
+                deepest_val.lower = -MAX_SCORE;
                 deepest_val.upper = static_cast<short>(score);
             }
             entry.deepest.packed = deepest_val.wide_2_compact();
@@ -340,9 +340,9 @@ void RXHashTable::update(const unsigned long long hash_code, const RXBitBoard& b
 
             if (score > alpha) {
                 newest_val.lower = static_cast<short>(score);
-                newest_val.upper = (short)MAX_SCORE;
+                newest_val.upper = MAX_SCORE;
             } else {
-                newest_val.lower = (short)-MAX_SCORE;
+                newest_val.lower = -MAX_SCORE;
                 newest_val.upper = static_cast<short>(score);
             }
             entry.newest.packed = newest_val.wide_2_compact();

@@ -259,8 +259,8 @@ struct LocalTT {
             e = &table[idx][hash & MASK];
             e->player   = P;
             e->opponent = O;
-            e->lower    = -64;
-            e->upper    =  64;
+            e->lower    = -MAX_SCORE;
+            e->upper    =  MAX_SCORE;
         }
         if (score <= alpha) {
             if (score < e->upper) e->upper = static_cast<int16_t>(score);
