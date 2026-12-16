@@ -95,17 +95,63 @@ class alignas(32) RXBitBoard {
     static void static_init();
 
     
-    //neighborhood for each square
-    static const unsigned long long NEIGHBOR[];
-    
-    static const int PRESORTED_POSITION[];
+    static constexpr unsigned long long NEIGHBOR[] = {
+     0X0000000000000302ULL, 0X0000000000000604ULL, 0X0000000000000E0AULL, 0X0000000000001C14ULL, 0X0000000000003828ULL, 0X0000000000007050ULL, 0X0000000000006020ULL, 0X000000000000C040ULL,
+     0X0000000000030200ULL, 0X0000000000060400ULL, 0X00000000000E0A00ULL, 0X00000000001C1400ULL, 0X0000000000382800ULL, 0X0000000000705000ULL, 0X0000000000602000ULL, 0X0000000000C04000ULL,
+     0X0000000003020300ULL, 0X0000000006040600ULL, 0X000000000E0A0E00ULL, 0X000000001C141C00ULL, 0X0000000038283800ULL, 0X0000000070507000ULL, 0X0000000060206000ULL, 0X00000000C040C000ULL,
+     0X0000000302030000ULL, 0X0000000604060000ULL, 0X0000000E0A0E0000ULL, 0X0000001C141C0000ULL, 0X0000003828380000ULL, 0X0000007050700000ULL, 0X0000006020600000ULL, 0X000000C040C00000ULL,
+     0X0000030203000000ULL, 0X0000060406000000ULL, 0X00000E0A0E000000ULL, 0X00001C141C000000ULL, 0X0000382838000000ULL, 0X0000705070000000ULL, 0X0000602060000000ULL, 0X0000C040C0000000ULL,
+     0X0003020300000000ULL, 0X0006040600000000ULL, 0X000E0A0E00000000ULL, 0X001C141C00000000ULL, 0X0038283800000000ULL, 0X0070507000000000ULL, 0X0060206000000000ULL, 0X00C040C000000000ULL,
+     0X0002030000000000ULL, 0X0004060000000000ULL, 0X000A0E0000000000ULL, 0X00141C0000000000ULL, 0X0028380000000000ULL, 0X0050700000000000ULL, 0X0020600000000000ULL, 0X0040C00000000000ULL,
+     0X0203000000000000ULL, 0X0406000000000000ULL, 0X0A0E000000000000ULL, 0X141C000000000000ULL, 0X2838000000000000ULL, 0X5070000000000000ULL, 0X2060000000000000ULL, 0X40C0000000000000ULL
+    };
 
-    
+    /* order JWC */
+    static constexpr int PRESORTED_POSITION[] = {
+        A1, A8, H1, H8,                        // Corner
+        A3, A6, C1, C8, F1, F8, H3, H6,        // A
+        C3, C6, F3, F6,                        // D
+        A4, A5, D1, D8, E1, E8, H4, H5,        // B
+        C4, C5, D3, D6, E3, E6, F4, F5,        // E
+        B4, B5, D2, D7, E2, E7, G4, G5,        // G
+        B3, B6, C2, C7, F2, F7, G3, G6,        // F
+        A2, A7, B1, B8, G1, G8, H2, H7,        // C
+        B2, B7, G2, G7                        // X
+    };
+
+
+    /** quadrant id to move mask */
+    static constexpr unsigned long long QUADRANT_MASK[] = {
+        0x0000000000000000, 0x000000000F0F0F0F, 0x00000000F0F0F0F0, 0x00000000FFFFFFFF,
+        0x0F0F0F0F00000000, 0x0F0F0F0F0F0F0F0F, 0x0F0F0F0FF0F0F0F0, 0x0F0F0F0FFFFFFFFF,
+        0xF0F0F0F000000000, 0xF0F0F0F00F0F0F0F, 0xF0F0F0F0F0F0F0F0, 0xF0F0F0F0FFFFFFFF,
+        0xFFFFFFFF00000000, 0xFFFFFFFF0F0F0F0F, 0xFFFFFFFFF0F0F0F0, 0xFFFFFFFFFFFFFFFF
+    };
+
+
     /*! a quadrant id for each square */
-    static const unsigned long long QUADRANT_MASK[];
-    static const int QUADRANT_SHIFT[];
-    static const int QUADRANT_ID[];
-    
+    static constexpr int QUADRANT_SHIFT[] = {
+        0, 0, 0, 0, 1, 1, 1, 1,
+        0, 0, 0, 0, 1, 1, 1, 1,
+        0, 0, 0, 0, 1, 1, 1, 1,
+        0, 0, 0, 0, 1, 1, 1, 1,
+        2, 2, 2, 2, 3, 3, 3, 3,
+        2, 2, 2, 2, 3, 3, 3, 3,
+        2, 2, 2, 2, 3, 3, 3, 3,
+        2, 2, 2, 2, 3, 3, 3, 3
+    };
+
+    /*! a quadrant id for each square */
+    static constexpr int QUADRANT_ID[] = {
+        1, 1, 1, 1, 2, 2, 2, 2,
+        1, 1, 1, 1, 2, 2, 2, 2,
+        1, 1, 1, 1, 2, 2, 2, 2,
+        1, 1, 1, 1, 2, 2, 2, 2,
+        4, 4, 4, 4, 8, 8, 8, 8,
+        4, 4, 4, 4, 8, 8, 8, 8,
+        4, 4, 4, 4, 8, 8, 8, 8,
+        4, 4, 4, 4, 8, 8, 8, 8,
+    };
     
     //structure board
     unsigned long long discs[2];
@@ -927,9 +973,7 @@ inline int RXBitBoard::final_score_4(const unsigned long long discs_player, cons
             
 #ifdef USE_ENHANCED_STABLILITY
 
-            int diff_discs = 60 - 2*std::popcount(discs_opponent);
-
-            if (alpha <= 0 && (diff_discs >= (alpha + 6))){
+            if (alpha <= 0 && ((60 - 2*std::popcount(discs_opponent)) >= (alpha + 6))){
                 score = 2 * get_stability(discs_player, discs_opponent) - 64;
                 if ( score >= beta ) {
                     return score;

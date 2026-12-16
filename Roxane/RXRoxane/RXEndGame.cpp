@@ -79,7 +79,7 @@ int RXEngine::EG_alphabeta_parity(const unsigned int threadID, RXBitBoard& board
             const unsigned long long current_P = board.discs[board.player];
             const unsigned long long current_O = board.discs[board.player^1];
             
-            if(!(legal_movesBB & (legal_movesBB - 1))) { //only 1 move
+            if(std::has_single_bit(legal_movesBB)) { //only 1 move
                 
                 const int pos = std::countr_zero(legal_movesBB);  // Get the index of the lowest set bit
 
@@ -157,9 +157,9 @@ int RXEngine::EG_alphabeta_parity(const unsigned int threadID, RXBitBoard& board
 
                 const unsigned long long E = ~(current_P | current_O);
                 
-                auto single = [](uint64_t e) { return (e & (e - 1)) == 0 ? e : 0; };  // e==0 → 0 aussi
-                unsigned long long lone = single(E & 0x000000000F0F0F0FULL) | single(E & 0x00000000F0F0F0F0ULL)
-                                        | single(E & 0x0F0F0F0F00000000ULL) | single(E & 0xF0F0F0F000000000ULL);
+                auto single = [](uint64_t e) { return std::has_single_bit(e) ? e : 0; };  // e==0 → 0 aussi
+                unsigned long long lone = single(E & RXBitBoard::QUADRANT_MASK[1]) | single(E & RXBitBoard::QUADRANT_MASK[2])
+                                        | single(E & RXBitBoard::QUADRANT_MASK[4]) | single(E & RXBitBoard::QUADRANT_MASK[8]);
                 
                 const unsigned long long lone_movesBB   = lone & legal_movesBB;
                 const unsigned long long parity_movesBB = RXBitBoard::QUADRANT_MASK[board.parity];
@@ -347,7 +347,7 @@ int RXEngine::EG_alphabeta_LTT(const unsigned int threadID, RXBitBoard& board, u
         RXMove* list = threads[threadID]._move[board.n_empty];
         RXMove* move = list + 1;
         
-        if(!(legal_movesBB & (legal_movesBB - 1))) { //only 1 move
+        if(std::has_single_bit(legal_movesBB)) { //only 1 move
             
             const int pos = std::countr_zero(legal_movesBB);  // Get the index of the lowest set bit
 
@@ -538,7 +538,7 @@ int RXEngine::EG_PVS_ETC_LTT(const unsigned int threadID, RXBitBoard& board, uns
         RXMove* list = threads[threadID]._move[board.n_empty];
         RXMove* move = list + 1;
         
-        if(!(legal_movesBB & (legal_movesBB - 1))) { //only 1 move
+        if(std::has_single_bit(legal_movesBB)) { //only 1 move
             
             const int pos = std::countr_zero(legal_movesBB);  // Get the index of the lowest set bit
 
@@ -800,7 +800,7 @@ int RXEngine::EG_PVS_ETC_mobility(const unsigned int threadID, RXBitBoard& board
          &
          score_max<=stability_bound < beta  ==> adjustment search window
          */
-        if (  upper >= stability_threshold[board.n_empty] ) {
+        if ( upper >= stability_threshold[board.n_empty] ) {
             
             int stability_bound = 64- 2 * board.get_stability(board.player^1);
             if ( stability_bound <= lower )
@@ -908,10 +908,6 @@ int RXEngine::EG_PVS_ETC_mobility(const unsigned int threadID, RXBitBoard& board
                 const unsigned long long next_P = current_O ^ move->flipped;
                 const unsigned long long next_O = current_P | (move->flipped | move->square);
                 
-//#ifdef USE_ETC
-//                next_hashcode = RXBitBoard::hashcode(next_P, next_O);
-//                hTable->entry_prefetch(next_hashcode, type_hashtable);
-//#endif
 
 #ifdef USE_ENHANCED_STABLILITY
                 if (lower <= -stability_threshold[etc_depth]) {
@@ -1003,7 +999,7 @@ int RXEngine::EG_PVS_ETC_mobility(const unsigned int threadID, RXBitBoard& board
 
                     if (weight_mob <= 1) {   // non-corner forced child
                         RXMove* forced = iter;
-                        iter = iter->next; // remove forced move from list
+                        iter = iter->next;   // remove forced move from list
                         prev->next = iter;
 
                         board.do_move(*forced);
@@ -1038,7 +1034,6 @@ int RXEngine::EG_PVS_ETC_mobility(const unsigned int threadID, RXBitBoard& board
                     iter->score =
                       (weight_mob<<4)
                     + (RXBitBoard::count_potential_moves(next_P, next_O) <<2)
-
                     - (RXBitBoard::get_edge_stability(next_O, next_P)<<2)
                     - ((board.parity & RXBitBoard::QUADRANT_ID[iter->position])>>RXBitBoard::QUADRANT_SHIFT[iter->position]);
                     
@@ -1377,11 +1372,11 @@ int RXEngine::EG_PVS_deep(const unsigned int threadID, RXBBPatterns& sBoard, con
                         sBoard.do_move(*iter);
                         
                         int eval_move;
-                        if(board.n_empty >= 30) {
+                        if(board.n_empty > 30) {
                             eval_move = -PVS_last_ply<WITHOUT_FM>(threadID, sBoard, true, DEPTH_4, -MAX_SCORE, -lower_probcut, false);
-                        } else if(board.n_empty >= 24) {
+                        } else if(board.n_empty > 24) {
                             eval_move = -alphabeta_last_three_ply<WITHOUT_FM>(threadID, sBoard, true, -MAX_SCORE, -lower_probcut, false);
-                        } else if(board.n_empty >= 20) {
+                        } else if(board.n_empty > 20) {
                             eval_move = -alphabeta_last_two_ply<WITHOUT_FM>(threadID, sBoard, -MAX_SCORE, -lower_probcut, false);
                         } else {
                             
@@ -2543,7 +2538,7 @@ bool RXEngine::EG_check_PV(std::vector<unsigned char>& pv, RXBBPatterns& sBoard,
     const int pos = pv.front();
     if(pos != NOMOVE) {
         
-        RXMove& move = threads[0]._move[board.n_empty][1];
+        RXMove& move = threads[masterID]._move[board.n_empty][1];
         if(pos == PASS) {
             board.do_pass();
         } else {
@@ -2560,7 +2555,7 @@ bool RXEngine::EG_check_PV(std::vector<unsigned char>& pv, RXBBPatterns& sBoard,
             if(pv.front() == PASS) {
                 good_pv = EG_check_PV(pv, sBoard, -score);
             } else {
-                RXMove* list = threads[0]._move[board.n_empty];
+                RXMove* list = threads[masterID]._move[board.n_empty];
                 board.moves_producing(list);
                 list->sort_bestmove(pv.front());
                 

@@ -1330,7 +1330,7 @@ void RXEngine::get_move(RXSearch& s) {
 
         dependent_time = false;
         
-        RXMove& move = threads[0]._move[board.n_empty][1];
+        RXMove& move = threads[masterID]._move[board.n_empty][1];
         
         //play best move
         if(s.bestMove.position == PASS) {
@@ -1368,7 +1368,7 @@ void RXEngine::get_move(RXSearch& s) {
                     if(entry.move == PASS) {
                         search_sBoard.board.do_pass();
                     } else {
-                        RXMove& answer = threads[0]._move[board.n_empty][1];
+                        RXMove& answer = threads[masterID]._move[board.n_empty][1];
                         sBoard.board.generate_flips(entry.move, answer);
                         sBoard.patterns_update(answer);
                         
@@ -1838,7 +1838,7 @@ void RXEngine::init_threads() {
         threads[i].state = RXThread::INITIALIZING;
     }
 
-    threads[0].state = RXThread::SEARCHING;
+    threads[masterID].state = RXThread::SEARCHING;
 
     // Launch the helper threads:
     for (unsigned int i = 1; i < THREAD_MAX; i++) {
@@ -2261,7 +2261,7 @@ void RXEngine::probcut_mid_data(RXHashTable* HT, RXHashTable* PV) {
                     
                     unsigned long long legal_move = RXMove::random_pick_bit_in_legalmoves(legal_movesBB);
                     
-                    RXMove* move = threads[0]._move[board.n_empty];
+                    RXMove* move = threads[masterID]._move[board.n_empty];
                     for(RXSquareList* empties = board.empties_list->next; empties->position != NOMOVE; empties = empties->next) {
                         if((legal_movesBB & 0x1ULL<<empties->position) & legal_move) {
                             
@@ -2312,7 +2312,7 @@ void RXEngine::probcut_mid_data(RXHashTable* HT, RXHashTable* PV) {
             
             // reset position
             for(; 0 < n_moves ; --n_moves) {
-                RXMove* move = threads[0]._move[board.n_empty+1];
+                RXMove* move = threads[masterID]._move[board.n_empty+1];
                 sBoard.undo_move(*move);
             }
             
@@ -2355,7 +2355,7 @@ void RXEngine::probcut_end_data(RXHashTable* HT, RXHashTable* PV) {
                                         
                     unsigned long long legal_move = RXMove::random_pick_bit_in_legalmoves(legal_movesBB);
                                         
-                    RXMove* move = threads[0]._move[board.n_empty];
+                    RXMove* move = threads[masterID]._move[board.n_empty];
                     for(RXSquareList* empties = board.empties_list->next; empties->position != NOMOVE; empties = empties->next) {
                         if((legal_movesBB & 0x1ULL<<empties->position) & legal_move) {
                               
@@ -2418,7 +2418,7 @@ void RXEngine::probcut_end_data(RXHashTable* HT, RXHashTable* PV) {
             }
             
             for(; 0 < n_moves ; --n_moves) {
-                RXMove* move = threads[0]._move[board.n_empty+1];
+                RXMove* move = threads[masterID]._move[board.n_empty+1];
                 sBoard.undo_move(*move);
             }
             

@@ -196,10 +196,10 @@ struct LocalTT {
         
     struct LookupResult {
         Entry*  entry;      // nullptr = miss
-        int     alpha;      // alpha potentiellement resserré
-        int     beta;       // beta  potentiellement resserré
+        int8_t  alpha;      // alpha potentiellement resserré
+        int8_t  beta;       // beta  potentiellement resserré
+        int8_t  score;      // score à retourner si cutoff == true
         bool    cutoff;     // true = retourner score immédiatement
-        int     score;      // score à retourner si cutoff == true
     };
 
     alignas(64) Entry table[LTT_LEVELS][SIZE];
@@ -214,19 +214,19 @@ struct LocalTT {
     // Retourne l'entrée si hit, nullptr si miss
     LookupResult probe(const RXBitBoard& board,
                                      const unsigned long long hash,
-                                     const int alpha, const int beta) {
+                                     const int8_t alpha, const int8_t beta) {
         
         Entry* e = lookup(board.discs[board.player], board.discs[board.player^1], board.n_empty, hash);
         if (!e)
-            return {nullptr, alpha, beta, false, 0};
+            return {nullptr, alpha, beta, 0, false};
 
-        if (e->lower == e->upper) return {e, alpha, beta, true,  e->lower};
-        if (e->lower >= beta)     return {e, alpha, beta, true,  e->lower};
-        if (e->upper <= alpha)    return {e, alpha, beta, true,  e->upper};
+        if (e->lower == e->upper) return {e, alpha, beta, e->lower, true};
+        if (e->lower >= beta)     return {e, alpha, beta, e->lower, true};
+        if (e->upper <= alpha)    return {e, alpha, beta, e->upper, true,};
 
-        int new_alpha = (e->lower > alpha) ? e->lower : alpha;
-        int new_beta  = (e->upper < beta)  ? e->upper : beta;
-        return {e, new_alpha, new_beta, false, 0};
+        int8_t new_alpha = (e->lower > alpha) ? e->lower : alpha;
+        int8_t new_beta  = (e->upper < beta)  ? e->upper : beta;
+        return {e, new_alpha, new_beta, 0, false};
         
     }
 
@@ -235,12 +235,12 @@ struct LocalTT {
                               const unsigned long long O,
                               const unsigned int n_empty,
                               const unsigned long long hash,
-                              const int alpha, const int beta) {
+                              const int8_t alpha, const int8_t beta) {
         
         Entry* e = lookup(P, O, n_empty, hash);
         if(e)
-            return {e, e->lower, e->upper, false, 0};
-        return {nullptr, alpha, beta, false, 0};
+            return {e, e->lower, e->upper, 0, false};
+        return {nullptr, alpha, beta, 0, false};
 
 
     }
@@ -1002,7 +1002,7 @@ inline RXBBPatterns& RXEngine::get_board() {
 // idle_thread_exists() tries to find an idle thread which is available as
 // a slave for the thread with threadID "master".
 
-inline bool RXEngine::idle_thread_exists(unsigned int master) {
+RX_ALWAYS_INLINE bool RXEngine::idle_thread_exists(unsigned int master) {
     
     //    assert(master >= 0 && master < activeThreads);
     //    assert(activeThreads > 1);
@@ -1019,7 +1019,7 @@ inline bool RXEngine::idle_thread_exists(unsigned int master) {
 // cutoff has occured in thre thread's currently active split point, or in
 // some ancestor of the current split point.
 
-inline bool RXEngine::thread_should_stop(unsigned int threadID) {
+RX_ALWAYS_INLINE bool RXEngine::thread_should_stop(unsigned int threadID) {
     
     RXSplitPoint* sp = threads[threadID].splitPoint;
     
