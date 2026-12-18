@@ -15,182 +15,118 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#include <array>
+#pragma once
+
 #include <atomic>
 #include <bit>
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
-#include <optional>
 #include <utility>
 #include <vector>
 
-#pragma once
-
 //#define STATS_CACHE
 
-class RXEvalCache {
+// Entry layout: bits 8-63 = upper 56 bits of the key, bits 0-7 = signed score.
+// The 8 key bits that are not stored are covered by the bucket index.
+// WAYS = 1 (direct-mapped), 2 or 4.
+template <std::size_t WAYS>
+class RXEvalCacheT {
+    static_assert(WAYS == 1 || WAYS == 2 || WAYS == 4);
+
 private:
-    static constexpr uint64_t KEY_MASK = 0xFFFFFFFFFFFFFF00ULL;
-
-    static constexpr uint8_t EMPTY_SCORE_BITS = 0x80;
-    static constexpr uint64_t EMPTY_ENTRY = EMPTY_SCORE_BITS;
-
-    static constexpr int SCORE_MIN = -120;
-    static constexpr int SCORE_MAX =  120;
-
-    static constexpr std::size_t WAYS = 4;
+    static constexpr uint32_t SCORE_BITS = 8;
+    static constexpr uint64_t KEY_MASK = ~uint64_t{0xFF};
     static constexpr uint32_t WAY_BITS = std::countr_zero(WAYS);
 
-    // 32 bytes, aligned on 32 bytes.
-    // Two buckets fit in one 64-byte cache line.
-    struct alignas(32) Bucket {
-        std::array<std::atomic<uint64_t>, WAYS> entries;
-
-        Bucket() noexcept {
-            for (auto& entry : entries) {
-                entry.store(EMPTY_ENTRY, std::memory_order_relaxed);
-            }
-        }
+    struct alignas(8 * WAYS) Bucket {
+        std::atomic<uint64_t> entries[WAYS];
     };
 
     std::vector<Bucket> table_;
     uint64_t mask_;
 
-    // Compute bucket index and replacement way.
-    [[nodiscard]]
-    std::pair<std::size_t, std::size_t> location(uint64_t key) const noexcept {
-        const std::size_t index      = static_cast<std::size_t>(key & mask_);
-        const std::size_t victim_way = static_cast<std::size_t>(key >> (64 - WAY_BITS));
-        return {index, victim_way};
-    }
-    
-    // Pack 56-bit key and signed 8-bit score.
-    [[nodiscard]]
-    static uint64_t pack(uint64_t key, int8_t score) noexcept {
-        assert(score >= SCORE_MIN && score <= SCORE_MAX);
-
-        return (key & KEY_MASK) | static_cast<uint8_t>(score);
-    }
-
-    // Decode score from a non-empty entry.
-    [[nodiscard]]
-    static int8_t unpack_score(uint64_t entry) noexcept {
-        return std::bit_cast<int8_t>(static_cast<uint8_t>(entry));
-    }
-
-    // Probe all ways and return the replacement slot on miss.
-    std::pair<std::optional<int8_t>, std::atomic<uint64_t>*>
-    probe_for_store(uint64_t key) noexcept {
-        const auto [index, victim_way] = location(key);
-
-        Bucket& bucket = table_[index];
-        const uint64_t key_masked = key & KEY_MASK;
-
-        std::array<uint64_t, WAYS> entries{};
-
-        for (std::size_t way = 0; way < WAYS; ++way) {
-            entries[way] =
-                bucket.entries[way].load(std::memory_order_relaxed);
-        }
-
-        uint32_t hit_ways = 0;
-        uint32_t empty_ways = 0;
-
-        for (std::size_t way = 0; way < WAYS; ++way) {
-            const uint64_t entry = entries[way];
-
-            const bool matches =
-                ((entry & KEY_MASK) == key_masked) &&
-                (static_cast<uint8_t>(entry) != EMPTY_SCORE_BITS);
-
-            hit_ways |= (static_cast<uint32_t>(matches) << way);
-            empty_ways |= (static_cast<uint32_t>(entry == EMPTY_ENTRY) << way);
-        }
-
-        if (hit_ways != 0) {
-            const std::size_t way =
-                static_cast<std::size_t>(std::countr_zero(hit_ways));
-
-            return {unpack_score(entries[way]), &bucket.entries[way]};
-        }
-
-        const std::size_t way = (empty_ways != 0)
-            ? static_cast<std::size_t>(std::countr_zero(empty_ways))
-            : victim_way;
-
-        return {std::nullopt, &bucket.entries[way]};
-    }
-
 public:
-    // Create a cache of 2^size_log2 entries.
-    explicit RXEvalCache(uint32_t size_log2)
-        : table_(std::size_t{1} <<
-                 (size_log2 > WAY_BITS ? size_log2 - WAY_BITS : 0)),
+    // Create a cache of 2^size_log2 entries (at least 512 buckets).
+    explicit RXEvalCacheT(uint32_t size_log2)
+        : table_(std::size_t{1} << (size_log2 - WAY_BITS)),
           mask_(static_cast<uint64_t>(table_.size() - 1)) {
+        assert(size_log2 > SCORE_BITS + WAY_BITS);
         assert(size_log2 < std::numeric_limits<std::size_t>::digits);
+        clear();
     }
 
     // Return cached score or evaluate and store on miss.
     template <typename Fn>
     int8_t get_or_insert_with(uint64_t key, Fn&& evaluate) {
-        auto [cached, slot] = probe_for_store(key);
-        
+        std::atomic<uint64_t>* const entries = table_[key & mask_].entries;
+
 #ifdef STATS_CACHE
         n_probes.fetch_add(1, std::memory_order_relaxed);
-        if (cached) n_hits.fetch_add(1, std::memory_order_relaxed);
 #endif
 
+        for (std::size_t way = 0; way < WAYS; ++way) {
+            const uint64_t entry = entries[way].load(std::memory_order_relaxed);
 
-        if (cached.has_value()) {
-            return *cached;
+            if (((entry ^ key) & KEY_MASK) == 0) [[unlikely]] {
+#ifdef STATS_CACHE
+                n_hits.fetch_add(1, std::memory_order_relaxed);
+#endif
+                return static_cast<int8_t>(entry);
+            }
         }
 
         const int value = std::forward<Fn>(evaluate)();
-
-        assert(value >= SCORE_MIN && value <= SCORE_MAX);
-
+        assert(value >= -128 && value <= 127);
         const int8_t score = static_cast<int8_t>(value);
 
-        slot->store(pack(key, score), std::memory_order_relaxed);
+        // Replacement: top key bits, independent of the index.
+        std::size_t way = 0;
+        if constexpr (WAYS > 1) {
+            way = static_cast<std::size_t>(key >> (64 - WAY_BITS));
+        }
 
+        entries[way].store((key & KEY_MASK) | static_cast<uint8_t>(score),
+                           std::memory_order_relaxed);
         return score;
     }
 
     // Prefetch bucket into L1 cache.
     void prefetch(uint64_t key) const noexcept {
-        const auto [index, _] = location(key);
-
-        const Bucket* addr = &table_[index];
-
 #if defined(__GNUC__) || defined(__clang__)
-        __builtin_prefetch(addr, 0, 3);
+        __builtin_prefetch(&table_[key & mask_], 0, 3);
 #else
-        (void)addr;
+        (void)key;
 #endif
     }
 
-    // Clear all entries.
+    // Clear all entries. An empty entry of bucket i holds ~i: its bits differ
+    // from the index bits of every key mapped to bucket i, so it never matches
+    // and needs no dedicated test when probing (requires >= 512 buckets).
     void clear() noexcept {
-        for (Bucket& bucket : table_) {
-            for (auto& entry : bucket.entries) {
-                entry.store(EMPTY_ENTRY, std::memory_order_relaxed);
+        for (std::size_t i = 0; i < table_.size(); ++i) {
+            for (auto& entry : table_[i].entries) {
+                entry.store(~static_cast<uint64_t>(i), std::memory_order_relaxed);
             }
         }
     }
-    
-    // RXEvalCache.hpp (public)
-#ifdef STATS_CACHE
-        static inline std::atomic<uint64_t> n_probes{0};
-        static inline std::atomic<uint64_t> n_hits{0};
 
-        static void stats_reset() { n_probes = 0; n_hits = 0; }
-        static double hit_rate() {
-            const uint64_t p = n_probes.load();
-            return p ? 100.0 * n_hits.load() / p : 0.0;
-        }
+#ifdef STATS_CACHE
+    // Per instance, so that several caches can be measured separately.
+    std::atomic<uint64_t> n_probes{0};
+    std::atomic<uint64_t> n_hits{0};
+
+    void stats_reset() { n_probes = 0; n_hits = 0; }
+    double hit_rate() const {
+        const uint64_t p = n_probes.load();
+        return p ? 100.0 * n_hits.load() / p : 0.0;
+    }
 #endif
-    
-    
 };
+
+// Default eval cache: direct-mapped (1 way), the fastest in benchmarks.
+// Use RXEvalCacheT<2> or RXEvalCacheT<4> for a set-associative cache
+// (fewer conflicts, slower probe). Total size is the same in all cases.
+using RXEvalCache = RXEvalCacheT<1>;
+

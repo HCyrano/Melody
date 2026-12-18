@@ -345,8 +345,10 @@ RX_ALWAYS_INLINE unsigned long long RXBitBoard::hashcode() const {
 
 RX_ALWAYS_INLINE unsigned long long RXBitBoard::hashcode(const unsigned long long P, const unsigned long long O) {
     
+    // The rotation breaks the P/O symmetry: without it, positions with the
+    // same occupied squares only get 31 effective hash bits.
     uint32_t res1 = CRC32C_U64(0,    P);
-    uint32_t res2 = CRC32C_U64(0,    O);
+    uint32_t res2 = CRC32C_U64(0,    std::rotl(static_cast<uint64_t>(O), 32));
     res1          = CRC32C_U64(res1, O);
     res2          = CRC32C_U64(res2, P);
     return (static_cast<uint64_t>(res1) << 32) | res2;
