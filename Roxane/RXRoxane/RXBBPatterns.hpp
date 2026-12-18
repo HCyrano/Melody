@@ -566,27 +566,39 @@ inline int RXBBPatterns::get_score() const
 
 #endif
 
+#ifdef USE_EVALCACHE
     if constexpr (UseFM) {
-        return acc_score<UseFM>(stage, color, pattern->patt,
-                              mob_P, mob_O,
-                              RXEvaluation::eval_w[stage],
-                              filled);    }
-    
-    else {
         
         const unsigned long long key = board.hashcode();
         
         return RXEvaluation::get_eval_cache().get_or_insert_with(
-            key,
-            [&]() {
-                return acc_score<UseFM>(stage, color, pattern->patt,
-                                      mob_P, mob_O,
-                                      RXEvaluation::eval_w[stage],
-                                      filled);
-            }
-        );
+                                                                 key,
+                                                                 [&]() {
+                                                                     return acc_score<UseFM>(stage, color, pattern->patt,
+                                                                                             mob_P, mob_O,
+                                                                                             RXEvaluation::eval_w[stage],
+                                                                                             filled);
+                                                                 }
+                                                                 );
+        
+    } else {
+            
+            return acc_score<UseFM>(stage, color, pattern->patt,
+                                    mob_P, mob_O,
+                                    RXEvaluation::eval_w[stage],
+                                    filled);
+        
     }
+    
+#else
+    
+    return acc_score<UseFM>(stage, color, pattern->patt,
+                            mob_P, mob_O,
+                            RXEvaluation::eval_w[stage],
+                            filled);
 
+#endif
+    
 }
 
 
@@ -629,26 +641,38 @@ inline int RXBBPatterns::get_score(const RXMove& move) const
 
 #endif
 
+#ifdef USE_EVALCACHE
     if constexpr (UseFM) {
-        return acc_score<UseFM>(stage, color, move.pattern->patt,
-                              mob_P, mob_O,
-                              RXEvaluation::eval_w[stage],
-                              filled);    }
-    
-    else {
         
         const unsigned long long key = RXBitBoard::hashcode(discs_player, discs_opponent);
         
         return RXEvaluation::get_eval_cache().get_or_insert_with(
-            key,
-            [&]() {
-                return acc_score<UseFM>(stage, color, move.pattern->patt,
-                                      mob_P, mob_O,
-                                      RXEvaluation::eval_w[stage],
-                                      filled);
-            }
-        );
+                                                                 key,
+                                                                 [&]() {
+                                                                     return acc_score<UseFM>(stage, color, move.pattern->patt,
+                                                                                             mob_P, mob_O,
+                                                                                             RXEvaluation::eval_w[stage],
+                                                                                             filled);
+                                                                 }
+                                                                 );
+        
+    } else {
+
+        return acc_score<UseFM>(stage, color, move.pattern->patt,
+                              mob_P, mob_O,
+                              RXEvaluation::eval_w[stage],
+                              filled);
+
     }
+    
+#else
+    
+    return acc_score<UseFM>(stage, color, move.pattern->patt,
+                          mob_P, mob_O,
+                          RXEvaluation::eval_w[stage],
+                          filled);
+#endif
+
 }
 
 

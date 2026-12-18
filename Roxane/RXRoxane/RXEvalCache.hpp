@@ -1,10 +1,19 @@
-//
-//  RXEvalCache.hpp
-//  Melody
-//
-//  Created by Causse Bruno on 18/12/2026.
-//
-
+/*
+ * Copyright (C) 2026  Bruno Causse
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
 
 #include <array>
 #include <atomic>
@@ -17,7 +26,9 @@
 #include <utility>
 #include <vector>
 
-//#define STATS_CACHE
+#pragma once
+
+#define STATS_CACHE
 
 class RXEvalCache {
 private:
@@ -27,8 +38,8 @@ private:
     static constexpr uint8_t EMPTY_SCORE_BITS = 0x80;
     static constexpr uint64_t EMPTY_ENTRY = EMPTY_SCORE_BITS;
 
-    static constexpr int SCORE_MIN = -100;
-    static constexpr int SCORE_MAX =  100;
+    static constexpr int SCORE_MIN = -120;
+    static constexpr int SCORE_MAX =  120;
 
     static constexpr std::size_t WAYS = 4;
     static constexpr uint32_t WAY_BITS = std::countr_zero(WAYS);
@@ -128,6 +139,12 @@ public:
     template <typename Fn>
     int8_t get_or_insert_with(uint64_t key, Fn&& evaluate) {
         auto [cached, slot] = probe_for_store(key);
+        
+#ifdef STATS_CACHE
+        n_probes.fetch_add(1, std::memory_order_relaxed);
+        if (cached) n_hits.fetch_add(1, std::memory_order_relaxed);
+#endif
+
 
         if (cached.has_value()) {
             return *cached;
@@ -177,4 +194,6 @@ public:
             return p ? 100.0 * n_hits.load() / p : 0.0;
         }
 #endif
+    
+    
 };

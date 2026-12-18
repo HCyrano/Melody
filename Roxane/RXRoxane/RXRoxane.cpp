@@ -544,7 +544,9 @@ void RXRoxane::get_move(const std::string& file_name) {
             search.main_PV->reset();
             search.expected_PV->reset();
             engine[search.idEngine]->resume(); //hTable_shallow->reset()
-            
+#ifdef USE_EVALCACHE
+            RXEvaluation::get_eval_cache().clear();
+#endif
             
             search.sBoard.build(line);
             search.depth       = search.sBoard.board.n_empty;
