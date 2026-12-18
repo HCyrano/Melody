@@ -633,13 +633,10 @@ int RXEngine::EG_PVS_ETC_LTT(const unsigned int threadID, RXBitBoard& board, uns
                     const int weight_mob  =  std::popcount(next_legals) + std::popcount(next_legals & 0x8100000000000081ULL);
 
                     if (weight_mob <= 1) {   // non-corner forced child
-                        RXMove* forced = iter;
-                        iter = iter->next; // remove forced move from list
-                        prev->next = iter;
 
-                        board.do_move(*forced);
+                        board.do_move(*iter);
                         const int score = -EG_PVS_ETC_LTT(threadID, board, next_legals, -upper, -lower, false, false);
-                        board.undo_move(*forced);
+                        board.undo_move(*iter);
 
                         // bestscore may have been set by ETC (upper bound of pruned moves): keep the max
                         if (score > bestscore) {
@@ -652,6 +649,10 @@ int RXEngine::EG_PVS_ETC_LTT(const unsigned int threadID, RXBitBoard& board, uns
                                 }
                             }
                         }
+                        
+                        iter = iter->next; // remove forced move from list
+                        prev->next = iter;
+
                         continue;
                     }
 
@@ -998,18 +999,15 @@ int RXEngine::EG_PVS_ETC_mobility(const unsigned int threadID, RXBitBoard& board
                     const int weight_mob  =  std::popcount(next_legals) + std::popcount(next_legals & 0x8100000000000081ULL);
 
                     if (weight_mob <= 1) {   // non-corner forced child
-                        RXMove* forced = iter;
-                        iter = iter->next;   // remove forced move from list
-                        prev->next = iter;
 
-                        board.do_move(*forced);
+                        board.do_move(*iter);
                         const int score = -EG_PVS_ETC_mobility(threadID, board, next_legals, pv, -upper, -lower, false);
-                        board.undo_move(*forced);
+                        board.undo_move(*iter);
 
                         // bestscore may have been set by ETC (upper bound of pruned moves): keep the max
                         if (score > bestscore) {
                             bestscore = score;
-                            bestmove = forced->position;
+                            bestmove = iter->position;
                             if (bestscore > lower) {
                                 lower = bestscore;
                                 if (lower >= upper) {
@@ -1024,6 +1022,10 @@ int RXEngine::EG_PVS_ETC_mobility(const unsigned int threadID, RXBitBoard& board
                             }
 
                         }
+                        
+                        iter = iter->next;   // remove forced move from list
+                        prev->next = iter;
+
                         continue;
                     }
 
