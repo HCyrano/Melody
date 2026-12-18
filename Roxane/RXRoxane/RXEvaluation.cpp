@@ -37,6 +37,9 @@ static void check_read(const std::ifstream& stream, const std::string filename, 
 
 void RXEvaluation::load() {
     
+    if (!get_eval_cache_ptr())
+        get_eval_cache_ptr() = new RXEvalCache{EVAL_CACHE_SIZE};
+    
     const std::string path = "./";
 
     // --- weight.bin ---
@@ -286,5 +289,8 @@ void RXEvaluation::unload() {
     }
     
 #endif
+    
+    delete get_eval_cache_ptr();
+    get_eval_cache_ptr() = nullptr;
     
 }

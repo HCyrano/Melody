@@ -91,6 +91,7 @@
 		3771E9042EE9629900D78E2D /* StdInput.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = StdInput.hpp; sourceTree = "<group>"; };
 		3771E9052EE9629900D78E2D /* StdInput.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = StdInput.cpp; sourceTree = "<group>"; };
 		3776E2C62E69880500FCE429 /* RXEngine.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = RXEngine.hpp; sourceTree = "<group>"; };
+		37913E4430D5455400121800 /* RXEvalCache.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = RXEvalCache.hpp; sourceTree = "<group>"; };
 		37A656D22F3F24E4009E0822 /* RXBitBoard_NEON.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = RXBitBoard_NEON.hpp; sourceTree = "<group>"; };
 		37A656D32F3F26CD009E0822 /* RXBitBoard_x86.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = RXBitBoard_x86.hpp; sourceTree = "<group>"; };
 		37BF368C2E268CDC0029C7F6 /* RXSetting.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = RXSetting.hpp; sourceTree = "<group>"; };
@@ -177,6 +178,7 @@
 				374071FF2FAB48640095268D /* RXBBDoFlips_NEON.cpp */,
 				37DCA1662FAB8B6600AC3503 /* RXBBCountFlips_AVX2.cpp */,
 				372326EF2D1FF69D002CFAF4 /* RXBBCountFlips_NEON.cpp */,
+				37913E4430D5455400121800 /* RXEvalCache.hpp */,
 				372326FC2D1FF69D002CFAF4 /* RXEvaluation.hpp */,
 				372326FD2D1FF69D002CFAF4 /* RXEvaluation.cpp */,
 				372327002D1FF69D002CFAF4 /* RXHashTable.hpp */,

@@ -24,6 +24,7 @@
 #include "RXConstantes.hpp"
 #include "RXPattern.hpp"
 #include "RXSetting.hpp"
+#include "RXEvalCache.hpp"
 
 
 #ifdef FACT_MACH
@@ -43,6 +44,12 @@ static_assert(sizeof(Vec_short) == 64, "Vec_short doit tenir sur une ligne de ca
 
 class alignas(64) RXEvaluation {
     
+    static constexpr unsigned int EVAL_CACHE_SIZE = 20;
+    static RXEvalCache*& get_eval_cache_ptr() noexcept {
+        static RXEvalCache* cache = nullptr;
+        return cache;
+    }
+
     static constexpr unsigned int N_STAGES_EVAL = 60;
     static constexpr unsigned int N_STAGES_FM = 2;
 
@@ -51,7 +58,12 @@ class alignas(64) RXEvaluation {
     static constexpr unsigned int sizes[N_FEATURES] = {24, 24, 243, 729, 2187, 6561, 59049, 59049, 59049, 59049, 6561, 6561, 6561, 177147};
     
     public :
+    
 
+    static RXEvalCache& get_eval_cache() noexcept {
+        return *get_eval_cache_ptr();
+    }
+    
     enum Feature {
         MOB_P = 0, MOB_O,
         DIAG5, DIAG6, DIAG7, DIAG8,
