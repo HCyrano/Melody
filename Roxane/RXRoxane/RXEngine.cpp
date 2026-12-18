@@ -1608,9 +1608,9 @@ void* RXEngine::run() {
                         
             EG_driver(search_sBoard, std::min(selectivity, end_selectivity), end_selectivity, list);
         }
-                
+
     }
-    
+
     
     //sleeping threads
     allThreadsShouldSleep = true;

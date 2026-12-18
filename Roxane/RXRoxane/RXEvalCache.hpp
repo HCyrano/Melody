@@ -28,12 +28,11 @@
 
 #pragma once
 
-#define STATS_CACHE
+//#define STATS_CACHE
 
 class RXEvalCache {
 private:
-    static constexpr uint64_t KEY_MASK = 0x00FFFFFFFFFFFFFFULL;
-    static constexpr uint32_t SCORE_BITS = 8;
+    static constexpr uint64_t KEY_MASK = 0xFFFFFFFFFFFFFF00ULL;
 
     static constexpr uint8_t EMPTY_SCORE_BITS = 0x80;
     static constexpr uint64_t EMPTY_ENTRY = EMPTY_SCORE_BITS;
@@ -62,9 +61,8 @@ private:
     // Compute bucket index and replacement way.
     [[nodiscard]]
     std::pair<std::size_t, std::size_t> location(uint64_t key) const noexcept {
-        const uint64_t k = key & KEY_MASK;
-        const std::size_t index      = static_cast<std::size_t>(k & mask_);
-        const std::size_t victim_way = static_cast<std::size_t>(k >> (56 - WAY_BITS));
+        const std::size_t index      = static_cast<std::size_t>(key & mask_);
+        const std::size_t victim_way = static_cast<std::size_t>(key >> (64 - WAY_BITS));
         return {index, victim_way};
     }
     
@@ -73,8 +71,7 @@ private:
     static uint64_t pack(uint64_t key, int8_t score) noexcept {
         assert(score >= SCORE_MIN && score <= SCORE_MAX);
 
-        return ((key & KEY_MASK) << SCORE_BITS)
-             | static_cast<uint8_t>(score);
+        return (key & KEY_MASK) | static_cast<uint8_t>(score);
     }
 
     // Decode score from a non-empty entry.
@@ -105,7 +102,7 @@ private:
             const uint64_t entry = entries[way];
 
             const bool matches =
-                ((entry >> SCORE_BITS) == key_masked) &&
+                ((entry & KEY_MASK) == key_masked) &&
                 (static_cast<uint8_t>(entry) != EMPTY_SCORE_BITS);
 
             hit_ways |= (static_cast<uint32_t>(matches) << way);
