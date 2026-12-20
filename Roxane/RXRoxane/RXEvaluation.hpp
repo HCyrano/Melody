@@ -47,7 +47,7 @@ static_assert(sizeof(Vec_short) == 64, "Vec_short doit tenir sur une ligne de ca
 class alignas(64) RXEvaluation {
 
 #ifdef USE_EVALCACHE
-    static constexpr unsigned int EVAL_CACHE_SIZE = 16;
+    static constexpr unsigned int EVAL_CACHE_SIZE = 18;
     static RXEvalCache*& get_eval_cache_ptr() noexcept {
         static RXEvalCache* cache = nullptr;
         return cache;

@@ -182,12 +182,11 @@ template <const bool UseFM = true,
           int FM_STAGE_SWAP = 33,
           unsigned int MOB_MAX = 23>
 inline int acc_score(const int   stage,
-                          const int   color,
-                          const int*  RX_RESTRICT p,
-                          unsigned int   mob_Player,
-                          unsigned int   mob_Opponent,
-                          const auto& tab_eval,
-                          const unsigned long long filled
+                     const int   color,
+                     const int*  RX_RESTRICT p,
+                     const auto& tab_eval,
+                     const unsigned long long P,
+                     const unsigned long long O
                      )
 {
     using enum RXEvaluation::Feature;
@@ -206,6 +205,27 @@ inline int acc_score(const int   stage,
     const short* RX_RESTRICT const hv3    = tab_eval[HV3];
     const short* RX_RESTRICT const hv4    = tab_eval[HV4];
     const short* RX_RESTRICT const corner = tab_eval[CORNER];
+    
+    // -------------------------------------------------------------------------
+    // Precomputed Mobility
+    // -------------------------------------------------------------------------
+
+    const unsigned long long filled = P | O;
+
+#ifdef ARCH_ARM_NEON
+
+    uint64x2_t mob  = RXBitBoard::dual_count_legal_moves(P, O);
+    unsigned int mob_Player   = static_cast<unsigned int>(vgetq_lane_u64(mob, 0));
+    unsigned int mob_Opponent = static_cast<unsigned int>(vgetq_lane_u64(mob, 1));
+
+#else
+    
+    unsigned int mob_Player   = 0;
+    unsigned int mob_Opponent = 0;
+    RXBitBoard::dual_count_legal_moves(P, O, mob_Player, mob_Opponent);
+
+#endif
+
     
     // -------------------------------------------------------------------------
     // Precomputed indices (Calculated once, reused by both linear and FM stages)
@@ -550,21 +570,8 @@ inline int RXBBPatterns::get_score() const
     const int stage = 60 - board.n_empty;
     const int color = 1 - 2 * board.player;
     
-    const unsigned long long filled = board.discs[board.player] | board.discs[board.player^1];
-
-#ifdef ARCH_ARM_NEON
-
-    uint64x2_t mob  = board.dual_count_legal_moves();
-    int mob_P = static_cast<unsigned int>(vgetq_lane_u64(mob, 0));
-    int mob_O = static_cast<unsigned int>(vgetq_lane_u64(mob, 1));
-
-#else
-    
-    unsigned int mob_P = 0;
-    unsigned int mob_O = 0;
-    board.dual_count_legal_moves(mob_P, mob_O);
-
-#endif
+    const unsigned long long P = board.discs[board.player];
+    const unsigned long long O = board.discs[board.player^1];
 
 #ifdef USE_EVALCACHE
     if constexpr (UseFM) {
@@ -575,27 +582,24 @@ inline int RXBBPatterns::get_score() const
                                                                  key,
                                                                  [&]() {
                                                                      return acc_score<UseFM>(stage, color, pattern->patt,
-                                                                                             mob_P, mob_O,
                                                                                              RXEvaluation::eval_w[stage],
-                                                                                             filled);
+                                                                                             P, O);
                                                                  }
                                                                  );
         
     } else {
             
             return acc_score<UseFM>(stage, color, pattern->patt,
-                                    mob_P, mob_O,
                                     RXEvaluation::eval_w[stage],
-                                    filled);
+                                    P, O);
         
     }
     
 #else
     
     return acc_score<UseFM>(stage, color, pattern->patt,
-                            mob_P, mob_O,
                             RXEvaluation::eval_w[stage],
-                            filled);
+                            P, O);
 
 #endif
     
@@ -622,55 +626,37 @@ inline int RXBBPatterns::get_score(const RXMove& move) const
     const int stage = 61 - board.n_empty;
     const int color = 2 * board.player - 1;
     
-    const unsigned long long discs_player   = board.discs[board.player ^ 1] ^ move.flipped;
-    const unsigned long long discs_opponent = (board.discs[board.player] ^ move.flipped) | move.square;
+    const unsigned long long P   = board.discs[board.player ^ 1] ^ move.flipped;
+    const unsigned long long O = (board.discs[board.player] ^ move.flipped) | move.square;
     
-    const unsigned long long filled = discs_player | discs_opponent;
-
-#ifdef ARCH_ARM_NEON
-
-    uint64x2_t mob  = RXBitBoard::dual_count_legal_moves(discs_player, discs_opponent);
-    unsigned int mob_P = static_cast<unsigned int>(vgetq_lane_u64(mob, 0));
-    unsigned int mob_O = static_cast<unsigned int>(vgetq_lane_u64(mob, 1));
-
-#else
-    
-    unsigned int mob_P = 0;
-    unsigned int mob_O = 0;
-    RXBitBoard::dual_count_legal_moves(discs_player, discs_opponent, mob_P, mob_O);
-
-#endif
 
 #ifdef USE_EVALCACHE
     if constexpr (UseFM) {
         
-        const unsigned long long key = RXBitBoard::hashcode(discs_player, discs_opponent);
+        const unsigned long long key = RXBitBoard::hashcode(P, O);
         
         return RXEvaluation::get_eval_cache().get_or_insert_with(
                                                                  key,
                                                                  [&]() {
                                                                      return acc_score<UseFM>(stage, color, move.pattern->patt,
-                                                                                             mob_P, mob_O,
                                                                                              RXEvaluation::eval_w[stage],
-                                                                                             filled);
+                                                                                             P, O);
                                                                  }
                                                                  );
         
     } else {
 
         return acc_score<UseFM>(stage, color, move.pattern->patt,
-                              mob_P, mob_O,
                               RXEvaluation::eval_w[stage],
-                              filled);
+                              P, O);
 
     }
     
 #else
     
     return acc_score<UseFM>(stage, color, move.pattern->patt,
-                          mob_P, mob_O,
                           RXEvaluation::eval_w[stage],
-                          filled);
+                          P, O);
 #endif
 
 }

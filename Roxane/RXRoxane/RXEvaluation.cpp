@@ -296,9 +296,10 @@ void RXEvaluation::unload() {
 #ifdef USE_EVALCACHE
     
 #ifdef STATS_CACHE
-    std::cout << "n_probes = " << RXEvalCache::n_probes << std::endl;
-    std::cout << "n_hits = " << RXEvalCache::n_hits << std::endl;
-    std::cout << "ratio = " << (RXEvalCache::n_hits*100)/RXEvalCache::n_probes << "%" << std::endl;
+    const RXEvalCache& cache = RXEvaluation::get_eval_cache();
+    std::cout << "Eval cache  : " << cache.n_hits.load() << " / "
+            << cache.n_probes.load() << " ("
+            << cache.hit_rate() << "%)" << std::endl;
 #endif
 
     
