@@ -2108,15 +2108,14 @@ void RXEngine::EG_PVS_root(RXBBPatterns& sBoard, const int selectivity, const in
         /* other moves : try to refute the first/best one */
         int score;
         first_move.store(false);
-        
-        for (iter = iter->next; !abort.load(std::memory_order_relaxed)  && lower < upper && iter != nullptr; iter = iter->next) {
-            
+        RXMove* previous = iter;    // dernier coup déjà recherché
+        for (iter = iter->next; !abort.load(std::memory_order_relaxed)  && lower < upper && iter != nullptr; previous = iter, iter = iter->next) {
 #ifdef USE_SPLIT_AT_ROOT
             
             if(activeThreads > 1 && iter->next != nullptr && board.n_empty >= EG_DEEP_TO_MEDIUM
                && !abort.load(std::memory_order_relaxed) && idle_thread_exists(masterID) && !thread_should_stop(masterID)
                && split(sBoard, true, 0, board.n_empty, selectivity,
-                        lower, upper, bestscore, bestmove, iter, masterID, RXSplitPoint::END_ROOT)) {
+                        lower, upper, bestscore, bestmove, previous, masterID, RXSplitPoint::END_ROOT)) {
                 
                 break;
             }
@@ -2249,9 +2248,9 @@ void RXEngine::EG_SP_search_root(RXSplitPoint* sp, const unsigned int threadID) 
         RXMove* move = nullptr;
         {
             std::lock_guard<std::mutex> lk(sp->lock);
-            if(sp->list == nullptr) break;
-            move = sp->list;
-            sp->list = move->next;
+            if (sp->list->next == nullptr) break;
+            move = sp->list->next;
+            sp->list = move;
         }
 
         const int alpha = sp->alpha.load(std::memory_order_relaxed); //local copy

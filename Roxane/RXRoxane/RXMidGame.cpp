@@ -242,15 +242,15 @@ void RXEngine::MG_PVS_root(RXBBPatterns& sBoard, const int selectivity, const in
         //other moves
         first_move.store(false);
         int score;
-        for(iter = iter->next; !abort.load(std::memory_order_relaxed)  && lower<upper && iter != nullptr; iter = iter->next) {
-            
+        RXMove* previous = iter;    // dernier coup déjà recherché
+        for(iter = iter->next; !abort.load(std::memory_order_relaxed) && lower<upper && iter != nullptr; previous = iter, iter = iter->next) {
             
 #ifdef USE_SPLIT_AT_ROOT
             
             // Split?
             if(activeThreads > 1 && iter->next != nullptr && depth>(MIN_DEPTH_SPLITPOINT+3) && !abort.load(std::memory_order_relaxed)
                && !thread_should_stop(masterID) && idle_thread_exists(masterID)
-               && split(sBoard, true, 0, depth, selectivity, lower, upper, bestscore, bestmove, iter, masterID, RXSplitPoint::MID_ROOT)) {
+               && split(sBoard, true, 0, depth, selectivity, lower, upper, bestscore, bestmove, previous, masterID, RXSplitPoint::MID_ROOT)) {
                 
                 break;
             }

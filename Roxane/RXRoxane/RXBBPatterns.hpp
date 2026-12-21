@@ -541,12 +541,10 @@ inline int acc_score(const int   stage,
         }
     }
 #endif  // FACT_MACH
-    
-    //if (eval > 0) eval += 128; else eval -= 128;
-    //return eval / 256;
-    
+        
     // Version la plus rapide — un seul ASR sur ARM
-    return (eval + 128 - ((eval >> 31) & 256)) / 256;
+    eval = (eval + 128 - ((eval >> 31) & 256)) / 256;
+    return std::clamp(eval, -127,127);
     
 }
 
