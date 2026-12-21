@@ -88,6 +88,36 @@ RXEngine::~RXEngine() {
         
 }
 
+#if defined(USE_EVALCACHE) && defined(STATS_CACHE)
+
+void RXEngine::reset_cache_stats() {
+    for (RXThread& t : threads)
+        t.eval_cache.stats_reset();
+}
+
+void RXEngine::print_cache_stats() const {
+    
+    uint64_t probes = 0;
+    uint64_t hits   = 0;
+    
+    for (std::size_t i = 0; i < threads.size(); ++i) {
+        const RXEvalCache& cache = threads[i].eval_cache;
+        
+        probes += cache.n_probes.load();
+        hits   += cache.n_hits.load();
+        
+        std::cout << "  thread " << std::setw(2) << i << " : "
+                  << cache.hit_rate() << "%" << std::endl;
+    }
+    
+    const double rate = probes ? 100.0 * hits / probes : 0.0;
+    
+    std::cout << "Eval cache  : " << hits << " / " << probes
+              << " (" << rate << "%)" << std::endl;
+}
+
+#endif
+
 
 unsigned int RXEngine::confidence_to_selectivity(int c) {
     if(1<=c && c<=99)
@@ -1426,7 +1456,9 @@ void* RXEngine::run() {
     << search_sBoard
     << std::endl;
     
-    
+#ifdef USE_EVALCACHE
+    search_sBoard.eval_cache = &threads[masterID].eval_cache;
+#endif
     RXBitBoard& board = search_sBoard.board;
     
     best_answer.nodes = 0;

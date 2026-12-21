@@ -71,7 +71,9 @@ class RXBBPatterns {
 
     RXBitBoard board;
     RXPattern* pattern;
-
+#ifdef USE_EVALCACHE
+    RXEvalCache* eval_cache = nullptr;   // cache du thread, jamais copié
+#endif
     
     RXBBPatterns();
     
@@ -563,36 +565,30 @@ inline int RXBBPatterns::get_score() const
     const unsigned long long P = board.discs[board.player];
     const unsigned long long O = board.discs[board.player^1];
 
+
 #ifdef USE_EVALCACHE
     if constexpr (UseFM) {
         
-        const unsigned long long key = board.hashcode();
-        
-        return RXEvaluation::get_eval_cache().get_or_insert_with(
-                                                                 key,
-                                                                 [&]() {
-                                                                     return acc_score<UseFM>(stage, color, pattern->patt,
-                                                                                             RXEvaluation::eval_w[stage],
-                                                                                             P, O);
-                                                                 }
-                                                                 );
-        
-    } else {
+        if(eval_cache) {
             
-            return acc_score<UseFM>(stage, color, pattern->patt,
-                                    RXEvaluation::eval_w[stage],
-                                    P, O);
-        
+            const unsigned long long key = RXBitBoard::hashcode(P, O);
+            
+            return eval_cache->get_or_insert_with(
+                                                  key,
+                                                  [&]() {
+                                                      return acc_score<UseFM>(stage, color, pattern->patt,
+                                                                              RXEvaluation::eval_w[stage],
+                                                                              P, O);
+                                                  }
+                                                  );
+        }
     }
-    
-#else
-    
-    return acc_score<UseFM>(stage, color, pattern->patt,
-                            RXEvaluation::eval_w[stage],
-                            P, O);
-
 #endif
     
+    return acc_score<UseFM>(stage, color, pattern->patt,
+                          RXEvaluation::eval_w[stage],
+                          P, O);
+
 }
 
 
@@ -623,32 +619,26 @@ inline int RXBBPatterns::get_score(const RXMove& move) const
 #ifdef USE_EVALCACHE
     if constexpr (UseFM) {
         
-        const unsigned long long key = RXBitBoard::hashcode(P, O);
-        
-        return RXEvaluation::get_eval_cache().get_or_insert_with(
-                                                                 key,
-                                                                 [&]() {
-                                                                     return acc_score<UseFM>(stage, color, move.pattern->patt,
-                                                                                             RXEvaluation::eval_w[stage],
-                                                                                             P, O);
-                                                                 }
-                                                                 );
-        
-    } else {
-
-        return acc_score<UseFM>(stage, color, move.pattern->patt,
-                              RXEvaluation::eval_w[stage],
-                              P, O);
-
+        if(eval_cache) {
+            
+            const unsigned long long key = RXBitBoard::hashcode(P, O);
+            
+            return eval_cache->get_or_insert_with(
+                                                  key,
+                                                  [&]() {
+                                                      return acc_score<UseFM>(stage, color, move.pattern->patt,
+                                                                              RXEvaluation::eval_w[stage],
+                                                                              P, O);
+                                                  }
+                                                  );
+        }
     }
-    
-#else
+#endif
     
     return acc_score<UseFM>(stage, color, move.pattern->patt,
-                          RXEvaluation::eval_w[stage],
-                          P, O);
-#endif
-
+                            RXEvaluation::eval_w[stage],
+                            P, O);
+    
 }
 
 

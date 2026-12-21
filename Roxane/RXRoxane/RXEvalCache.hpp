@@ -28,7 +28,7 @@
 
 #include "RXTools.hpp"
 
-
+//uniquement pour les statistique de hit, pas en production
 //#define STATS_CACHE
 
 // Entry layout: bits 8-63 = upper 56 bits of the key, bits 0-7 = signed score.

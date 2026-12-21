@@ -1572,6 +1572,9 @@ void RXEngine::EG_SP_search_DEEP(RXSplitPoint* sp, const unsigned int threadID) 
     
     
     RXBBPatterns& sBoard = sp->sBoardStack[threadID];
+#ifdef USE_EVALCACHE
+    sBoard.eval_cache = &threads[threadID].eval_cache;
+#endif
     sBoard = *(sp->sBoard); //operator=
     RXBitBoard& board = sBoard.board;
     
@@ -1974,6 +1977,9 @@ void RXEngine::EG_SP_search_XEndcut(RXSplitPoint* sp, const unsigned int threadI
     //    assert(activeThreads > 1);
     
     RXBBPatterns& sBoard = sp->sBoardStack[threadID];
+#ifdef USE_EVALCACHE
+    sBoard.eval_cache = &threads[threadID].eval_cache;
+#endif
     sBoard = *(sp->sBoard); //operator=
     RXBitBoard& board = sBoard.board;
     
@@ -2239,6 +2245,9 @@ void RXEngine::EG_SP_search_root(RXSplitPoint* sp, const unsigned int threadID) 
     
     
     RXBBPatterns& sBoard = sp->sBoardStack[threadID];
+#ifdef USE_EVALCACHE
+    sBoard.eval_cache = &threads[threadID].eval_cache;
+#endif
     sBoard = *(sp->sBoard); //operator=
     RXBitBoard& board = sBoard.board;
     

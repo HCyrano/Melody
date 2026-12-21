@@ -43,6 +43,7 @@
 #include "RXHashShallow.hpp"
 #include "RXEvaluation.hpp"
 #include "RXSearch.hpp"
+#include "RXEvalCache.hpp"
 
 #include "RXHelper.hpp"
 
@@ -303,6 +304,9 @@ public:
     
     RXMove _move[61][34];
     LocalTT tt;
+#ifdef USE_EVALCACHE
+    RXEvalCache eval_cache{15};   // l'initialiseur sert aux deux constructeurs
+#endif
     
     std::mutex lock;
     std::condition_variable  cond;
@@ -654,6 +658,12 @@ public:
     //Multithread part
     
     int get_THREAD_MAX();
+    
+#if defined(USE_EVALCACHE) && defined(STATS_CACHE)
+    void reset_cache_stats();
+    void print_cache_stats() const;
+#endif
+
 
 #ifdef TUNE_PROBCUT_MID
 

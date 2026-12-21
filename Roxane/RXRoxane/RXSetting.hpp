@@ -41,7 +41,7 @@
 #define LOGGING_ON
 
 //eval_cache
-//#define USE_EVALCACHE
+#define USE_EVALCACHE
 
 //Matchs avec / sans alpha_cut 91/157/49 [297]
 //#define USE_PROBCUT_ALPHA

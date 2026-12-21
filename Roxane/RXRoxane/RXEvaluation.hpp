@@ -46,13 +46,6 @@ static_assert(sizeof(Vec_short) == 64, "Vec_short doit tenir sur une ligne de ca
 
 class alignas(64) RXEvaluation {
 
-#ifdef USE_EVALCACHE
-    static constexpr unsigned int EVAL_CACHE_SIZE = 18;
-    static RXEvalCache*& get_eval_cache_ptr() noexcept {
-        static RXEvalCache* cache = nullptr;
-        return cache;
-    }
-#endif
 
     static constexpr unsigned int N_STAGES_EVAL = 60;
     static constexpr unsigned int N_STAGES_FM = 2;
@@ -63,11 +56,6 @@ class alignas(64) RXEvaluation {
     
     public :
     
-#ifdef USE_EVALCACHE
-    static inline RXEvalCache& get_eval_cache() noexcept {
-        return *get_eval_cache_ptr();
-    }
-#endif
     
     enum Feature {
         MOB_P = 0, MOB_O,

@@ -37,10 +37,6 @@ static void check_read(const std::ifstream& stream, const std::string filename, 
 
 void RXEvaluation::load() {
 
-#ifdef USE_EVALCACHE
-    if (!get_eval_cache_ptr())
-        get_eval_cache_ptr() = new RXEvalCache{EVAL_CACHE_SIZE};
-#endif
     
     const std::string path = "./";
 
@@ -292,20 +288,5 @@ void RXEvaluation::unload() {
     
 #endif
     
-    
-#ifdef USE_EVALCACHE
-    
-#ifdef STATS_CACHE
-    const RXEvalCache& cache = RXEvaluation::get_eval_cache();
-    std::cout << "Eval cache  : " << cache.n_hits.load() << " / "
-            << cache.n_probes.load() << " ("
-            << cache.hit_rate() << "%)" << std::endl;
-#endif
-
-    
-    delete get_eval_cache_ptr();
-    get_eval_cache_ptr() = nullptr;
-    
-#endif
-    
+        
 }

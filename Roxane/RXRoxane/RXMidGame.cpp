@@ -333,6 +333,9 @@ void RXEngine::MG_SP_search_root(RXSplitPoint* sp, const unsigned int threadID) 
     
     
     RXBBPatterns& sBoard = sp->sBoardStack[threadID];
+#ifdef USE_EVALCACHE
+    sBoard.eval_cache = &threads[threadID].eval_cache;
+#endif
     sBoard = *(sp->sBoard); //operator=
     RXBitBoard& board = sBoard.board;
     
@@ -839,6 +842,9 @@ void RXEngine::MG_SP_search_deep(RXSplitPoint* sp, const unsigned int threadID) 
     
     
     RXBBPatterns& sBoard = sp->sBoardStack[threadID];
+#ifdef USE_EVALCACHE
+    sBoard.eval_cache = &threads[threadID].eval_cache;
+#endif
     sBoard = *(sp->sBoard); //operator=
     RXBitBoard& board = sBoard.board;
     
@@ -1420,6 +1426,9 @@ void RXEngine::MG_SP_search_XProbcut(RXSplitPoint* sp, const unsigned int thread
     //    assert(activeThreads > 1);
     
     RXBBPatterns& sBoard = sp->sBoardStack[threadID];
+#ifdef USE_EVALCACHE
+    sBoard.eval_cache = &threads[threadID].eval_cache;
+#endif
     sBoard = *(sp->sBoard);                                 //operator=
     RXBitBoard& board = sBoard.board;
     
