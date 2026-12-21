@@ -189,7 +189,7 @@ RX_ALWAYS_INLINE RXBitBoard::Mobility RXBitBoard::dual_count_legal_moves() const
     return dual_count_legal_moves(discs[player], discs[player^1]);
 }
 
-RX_ALWAYS_INLINE RXBitBoard::Mobility RXBitBoard:: RXBitBoard::dual_count_legal_moves(
+RX_ALWAYS_INLINE RXBitBoard::Mobility RXBitBoard::dual_count_legal_moves(
         const unsigned long long P,
         const unsigned long long O)
 {

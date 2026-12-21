@@ -269,7 +269,7 @@ int RXEngine::probcut(const unsigned int threadID, RXBBPatterns& sBoard, const i
     const int beta = alpha+1;
     const int eval_error_0 = static_cast<int>(std::round(PERCENTILE[selectivity] * sigma(board.n_empty, depth, 0)));
 
-    const int eval_0 = sBoard.get_score<WITHOUT_FM>();
+    const int eval_0 = sBoard.get_score();
     
     if(hashMove) {
 
@@ -277,7 +277,7 @@ int RXEngine::probcut(const unsigned int threadID, RXBBPatterns& sBoard, const i
         
         sBoard.patterns_update(*list1);
         
-        if (upper_probcut < 64 && eval_0 >= (beta - eval_error_0) && sBoard.get_score<WITHOUT_FM>(*list1) <= (eval_error_0-alpha)) {
+        if (upper_probcut < 64 && eval_0 >= (beta - eval_error_0) && sBoard.get_score(*list1) <= (eval_error_0-alpha)) {
 
             sBoard.do_move(*list1);
 
@@ -352,7 +352,7 @@ int RXEngine::probcut(const unsigned int threadID, RXBBPatterns& sBoard, const i
             //beta prob cut
         for(RXMove* iter = list1->next; iter != nullptr; iter = iter->next) {
             
-            if (sBoard.get_score<WITHOUT_FM>(*iter) <= (eval_error_0-alpha)) {
+            if (sBoard.get_score(*iter) <= (eval_error_0-alpha)) {
 
                 sBoard.do_move(*iter);
 

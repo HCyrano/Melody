@@ -26,6 +26,9 @@
 #include <utility>
 #include <vector>
 
+#include "RXTools.hpp"
+
+
 //#define STATS_CACHE
 
 // Entry layout: bits 8-63 = upper 56 bits of the key, bits 0-7 = signed score.
@@ -91,16 +94,13 @@ public:
                            std::memory_order_relaxed);
         return score;
     }
-
+    
+    
     // Prefetch bucket into L1 cache.
-    void prefetch(uint64_t key) const noexcept {
-#if defined(__GNUC__) || defined(__clang__)
-        __builtin_prefetch(&table_[key & mask_], 0, 3);
-#else
-        (void)key;
-#endif
+    RX_ALWAYS_INLINE void prefetch(uint64_t key) const noexcept {
+        RX_PREFETCH(&table_[key & mask_]);
     }
-
+    
     // Clear all entries. An empty entry of bucket i holds ~i: its bits differ
     // from the index bits of every key mapped to bucket i, so it never matches
     // and needs no dedicated test when probing (requires >= 512 buckets).
