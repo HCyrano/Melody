@@ -92,6 +92,8 @@ class alignas(32) RXBitBoard {
 
     public :
     
+    struct Mobility { unsigned int player, opponent; };
+    
     static void static_init();
 
     
@@ -189,24 +191,20 @@ class alignas(32) RXBitBoard {
     
 #ifdef ARCH_ARM_NEON
     
-    
     static inline uint64x2_t dual_legal_moves(const unsigned long long P, const unsigned long long O);
-    inline uint64x2_t dual_count_legal_moves() const;
-    static inline uint64x2_t dual_count_legal_moves(const unsigned long long P, const unsigned long long O);
 
 #else
     
-    
     static inline unsigned int count_legal_moves(const unsigned long long discs_player, const unsigned long long discs_opponent);
-    inline void dual_count_legal_moves(unsigned int& mob_P, unsigned int& mob_O) const;
-    static inline void dual_count_legal_moves(const unsigned long long discs_player, const unsigned long long discs_opponent, unsigned int& mob_P, unsigned int& mob_O);
-
     
 #endif
     
     static inline int count_flips(const int pos, const unsigned long long P);
     inline void generate_flips(const int pos, RXMove& move) const;
     static inline unsigned long long do_flips(const int pos, const unsigned long long P, const unsigned long long O);
+
+    inline Mobility dual_count_legal_moves() const;
+    static inline Mobility dual_count_legal_moves(const unsigned long long discs_player, const unsigned long long discs_opponent);
 
     /* bool check_move(const int position, const int color) const; */
 

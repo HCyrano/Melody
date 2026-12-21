@@ -159,13 +159,12 @@ inline unsigned long long RXBitBoard::get_legal_moves(const unsigned long long P
 
 
 
-inline void RXBitBoard::dual_count_legal_moves(unsigned int& mob_P, unsigned int& mob_O) const {
-    return RXBitBoard::dual_count_legal_moves(discs[player], discs[player^1], mob_P, mob_O);
+inline RXBitBoard::Mobility RXBitBoard::dual_count_legal_moves() const {
+    return RXBitBoard::dual_count_legal_moves(discs[player], discs[player^1]);
 }
 
-inline void RXBitBoard::dual_count_legal_moves(const unsigned long long discs_player, const unsigned long long discs_opponent, unsigned int& mob_P, unsigned int& mob_O) {
-    mob_P = RXBitBoard::count_legal_moves(discs_player, discs_opponent);
-    mob_O = RXBitBoard::count_legal_moves(discs_opponent, discs_player);
+inline RXBitBoard::Mobility RXBitBoard::dual_count_legal_moves(const unsigned long long P, const unsigned long long O) {
+    return {RXBitBoard::count_legal_moves(P, O), RXBitBoard::count_legal_moves(O, P)};
 }
 
 

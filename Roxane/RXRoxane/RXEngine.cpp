@@ -1601,14 +1601,14 @@ void* RXEngine::run() {
             iterative_deepening(search_sBoard, list, MG_selectivity, depth, max_depth);
         }
         
-/*        if (!abort.load(std::memory_order_relaxed) && search_depth > (n_empty-(USE_PV_EXTENSION ? 10: 6))) {
+        if (!abort.load(std::memory_order_relaxed) && search_depth > (n_empty-(USE_PV_EXTENSION ? 10: 6))) {
             
             //coherence selectivty et end_selectivity
             int end_selectivity = search_depth < n_empty? EG_HIGH_SELECT:search_selectivity;
                         
             EG_driver(search_sBoard, std::min(selectivity, end_selectivity), end_selectivity, list);
         }
-*/
+
     }
 
     

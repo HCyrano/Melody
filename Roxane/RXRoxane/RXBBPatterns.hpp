@@ -212,19 +212,11 @@ inline int acc_score(const int   stage,
 
     const unsigned long long filled = P | O;
 
-#ifdef ARCH_ARM_NEON
 
-    uint64x2_t mob  = RXBitBoard::dual_count_legal_moves(P, O);
-    unsigned int mob_Player   = static_cast<unsigned int>(vgetq_lane_u64(mob, 0));
-    unsigned int mob_Opponent = static_cast<unsigned int>(vgetq_lane_u64(mob, 1));
+    RXBitBoard::Mobility mob  = RXBitBoard::dual_count_legal_moves(P, O);
+    unsigned int mob_Player   = mob.player;
+    unsigned int mob_Opponent = mob.opponent;
 
-#else
-    
-    unsigned int mob_Player   = 0;
-    unsigned int mob_Opponent = 0;
-    RXBitBoard::dual_count_legal_moves(P, O, mob_Player, mob_Opponent);
-
-#endif
 
     
     // -------------------------------------------------------------------------

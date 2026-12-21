@@ -185,11 +185,11 @@ inline uint64x2_t RXBitBoard::dual_legal_moves(
 }
 
 
-inline uint64x2_t RXBitBoard::dual_count_legal_moves() const {
+RX_ALWAYS_INLINE RXBitBoard::Mobility RXBitBoard::dual_count_legal_moves() const {
     return dual_count_legal_moves(discs[player], discs[player^1]);
 }
 
-inline uint64x2_t RXBitBoard::dual_count_legal_moves(
+RX_ALWAYS_INLINE RXBitBoard::Mobility RXBitBoard:: RXBitBoard::dual_count_legal_moves(
         const unsigned long long P,
         const unsigned long long O)
 {
@@ -199,7 +199,11 @@ inline uint64x2_t RXBitBoard::dual_count_legal_moves(
     const uint8x16_t  cnt8  = vcntq_u8(vreinterpretq_u8_u64(legals));
     const uint16x8_t  sum16 = vpaddlq_u8(cnt8);
     const uint32x4_t  sum32 = vpaddlq_u16(sum16);
-    return vpaddlq_u32(sum32);
+    const uint64x2_t  sum64 = vpaddlq_u32(sum32);
+
+    return { static_cast<unsigned int>(vgetq_lane_u64(sum64, 0)),
+             static_cast<unsigned int>(vgetq_lane_u64(sum64, 1)) };
+
 }
 
 
