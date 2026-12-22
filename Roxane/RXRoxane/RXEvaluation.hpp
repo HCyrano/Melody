@@ -49,10 +49,10 @@ class alignas(64) RXEvaluation {
 
     static constexpr unsigned int N_STAGES_EVAL = 60;
     public:
-    static constexpr unsigned int N_STAGES_FM = 6;
-    static constexpr int FM_FIRST[N_STAGES_FM] = {10, 18, 26, 33, 41, 49};
-    static constexpr int FM_SRC[N_STAGES_FM]   = {0, 0, 0, 1, 1, 1};
-    static constexpr unsigned char FM_ID[60] = {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,4,4,4,4,4,4,4,4,5,5,5,5,5,5,5,5,5,5,5};
+    static constexpr unsigned int N_STAGES_FM = 9;
+    static constexpr int FM_FIRST[N_STAGES_FM] = {10,15,20,25,30,35,40,45,50};
+    static constexpr int FM_SRC[N_STAGES_FM]   = {0,1,2,3,4,5,6,7,8};
+    static constexpr unsigned char FM_ID[60] = {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,2,2,2,2,2,3,3,3,3,3,4,4,4,4,4,5,5,5,5,5,6,6,6,6,6,7,7,7,7,7,8,8,8,8,8,8,8,8,8,8};
 
 
 

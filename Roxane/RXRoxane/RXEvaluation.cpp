@@ -108,7 +108,7 @@ void RXEvaluation::load() {
 #ifdef FACT_MACH
     
     // --- weight0.txt ---
-    const std::string filename_W0 = "weight_0_v12.txt";
+    const std::string filename_W0 = "weight_0_v13.txt";
     std::ifstream from_w0(path + filename_W0);
 
     if (!from_w0) {
@@ -131,7 +131,7 @@ void RXEvaluation::load() {
 
     for(unsigned int stage = 0; stage < N_STAGES_FM; ++stage) {
         
-        const std::string filename_V_arr[] = {"weight_Va_v12.bin", "weight_Vb_v12.bin"};
+        const std::string filename_V_arr[] = {"weight_V0_v13.bin", "weight_V1_v13.bin", "weight_V2_v13.bin", "weight_V3_v13.bin", "weight_V4_v13.bin", "weight_V5_v13.bin", "weight_V6_v13.bin", "weight_V7_v13.bin", "weight_V8_v13.bin"};
         const std::string filename_V = filename_V_arr[FM_SRC[stage]];
 
         std::ifstream from_V(path + filename_V, std::ios::binary);
