@@ -376,6 +376,9 @@ inline int acc_score(const int   stage,
     // Linear Evaluation: Standard weight accumulation for mobility and patterns
     // -------------------------------------------------------------------------
     int
+    eval = 0;
+    const bool use_fm = UseFM && stage > FM_STAGE_MIN && stage < FM_STAGE_MAX;
+    if (!use_fm) { // sinon les poids lineaires sont lus avec V
     eval  = mob_P[mob_Player];
     eval += mob_O[mob_Opponent];
     
@@ -396,6 +399,7 @@ inline int acc_score(const int   stage,
     
     eval += corner[cp46] + corner[cp47] + corner[cp48] + corner[cp49];
     
+    }
     // -------------------------------------------------------------------------
     // FM Correction: Captures non-linear interactions between features
     // -------------------------------------------------------------------------
@@ -403,16 +407,17 @@ inline int acc_score(const int   stage,
     
     if constexpr (UseFM) {
         
-        if (stage > FM_STAGE_MIN && stage < FM_STAGE_MAX) {
+        if (use_fm) {
             
-            int id = stage < FM_STAGE_SWAP ? 0:1; //Midgame/Endgame
+            const int id = RXEvaluation::FM_ID[stage];
+            const int slot = stage - RXEvaluation::FM_FIRST[id];
             
             eval += RXEvaluation::eval_w0[stage];
             
 #ifdef ARCH_ARM_NEON
                          
             // RANK=16 : somme des vecteurs latents en int16 (bornes garanties par la conception des V)
-            // Σ_i ‖v_i‖² accumulé en scalaire (norm2 précalculé au chargement)
+            // Σ_i (‖v_i‖² - 512*poids linéaire) accumulé en scalaire (précalculé au chargement)
             int16x8_t sum_lo = vdupq_n_s16(0);   // lanes 0..7
             int16x8_t sum_hi = vdupq_n_s16(0);   // lanes 8..15
             
@@ -424,21 +429,21 @@ inline int acc_score(const int   stage,
                 sum_lo = vaddq_s16(sum_lo, vld1q_s16(v_ref.data    ));
                 sum_hi = vaddq_s16(sum_hi, vld1q_s16(v_ref.data + 8));
                 
-                sum_norm2 += v_ref.norm2;
+                sum_norm2 -= v_ref.c[slot];
                 
             };
             
 #elifdef ARCH_X86_AVX2
 
             // RANK=16 : somme des vecteurs latents en int16 (bornes garanties par la conception des V)
-            // Σ_i ‖v_i‖² accumulé en scalaire (norm2 précalculé au chargement)
+            // Σ_i (‖v_i‖² - 512*poids linéaire) accumulé en scalaire (précalculé au chargement)
             __m256i sum = _mm256_setzero_si256();   // 16 × int16 : Σ x_i
             int sum_norm2 = 0;                      // Σ_i Σ_r x_ir²
 
             auto acc = [&] RX_LAMBDA_INLINE (const Vec_short* RX_RESTRICT V, int idx) {
                 const Vec_short& v_ref = V[idx];
                 sum = _mm256_add_epi16(sum, _mm256_loadu_si256((const __m256i*)v_ref.data));
-                sum_norm2 += v_ref.norm2;
+                sum_norm2 -= v_ref.c[slot];
             };
             
 #else
@@ -450,7 +455,7 @@ inline int acc_score(const int   stage,
                 const Vec_short& vec = V[idx];
                 for (unsigned int r = 0; r < RANK; ++r)
                     sum_vx[r] += vec.data[r];
-                sum_norm2 += vec.norm2;
+                sum_norm2 -= vec.c[slot];
             };
 
 #endif  // __ARM_NEON

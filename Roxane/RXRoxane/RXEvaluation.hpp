@@ -34,8 +34,8 @@
 static constexpr unsigned int RANK = 16;
 
 struct alignas(64) Vec_short {
-    int norm2; // Σ_r data[r]²:
     short data[RANK];
+    int c[8];        // 512*poids lineaire - norm2, pour les 8 stages couverts
     
     //short& operator[](int i)             { return data[i]; }
     const short& operator[](int i) const { return data[i]; }
@@ -48,7 +48,12 @@ class alignas(64) RXEvaluation {
 
 
     static constexpr unsigned int N_STAGES_EVAL = 60;
-    static constexpr unsigned int N_STAGES_FM = 2;
+    public:
+    static constexpr unsigned int N_STAGES_FM = 6;
+    static constexpr int FM_FIRST[N_STAGES_FM] = {10, 18, 26, 33, 41, 49};
+    static constexpr int FM_SRC[N_STAGES_FM]   = {0, 0, 0, 1, 1, 1};
+    static constexpr unsigned char FM_ID[60] = {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,4,4,4,4,4,4,4,4,5,5,5,5,5,5,5,5,5,5,5};
+
 
 
     static constexpr unsigned int N_FEATURES = 14;
@@ -95,20 +100,20 @@ class alignas(64) RXEvaluation {
     alignas(64) static inline Vec_short* eval_V[N_STAGES_FM][N_FEATURES] = {};
 
     // FM static global pointer declarations
-    static inline const Vec_short* gVMob_P[N_STAGES_FM]  = {nullptr, nullptr};
-    static inline const Vec_short* gVMob_O[N_STAGES_FM]  = {nullptr, nullptr};
-    static inline const Vec_short* gVDiag5[N_STAGES_FM]  = {nullptr, nullptr};
-    static inline const Vec_short* gVDiag6[N_STAGES_FM]  = {nullptr, nullptr};
-    static inline const Vec_short* gVDiag7[N_STAGES_FM]  = {nullptr, nullptr};
-    static inline const Vec_short* gVDiag8[N_STAGES_FM]  = {nullptr, nullptr};
-    static inline const Vec_short* gVEdge1[N_STAGES_FM]  = {nullptr, nullptr};  // EDGE2X
-    static inline const Vec_short* gVEdge2[N_STAGES_FM]  = {nullptr, nullptr};  // EDGE64
-    static inline const Vec_short* gVEdge3[N_STAGES_FM]  = {nullptr, nullptr};  // EDGE2*(3/2)
-    static inline const Vec_short* gVEdge4[N_STAGES_FM]  = {nullptr, nullptr};  // EDGE2*5
-    static inline const Vec_short* gVHv2[N_STAGES_FM]    = {nullptr, nullptr};
-    static inline const Vec_short* gVHv3[N_STAGES_FM]    = {nullptr, nullptr};
-    static inline const Vec_short* gVHv4[N_STAGES_FM]    = {nullptr, nullptr};
-    static inline const Vec_short* gVCorner[N_STAGES_FM] = {nullptr, nullptr};
+    static inline const Vec_short* gVMob_P[N_STAGES_FM]  = {};
+    static inline const Vec_short* gVMob_O[N_STAGES_FM]  = {};
+    static inline const Vec_short* gVDiag5[N_STAGES_FM]  = {};
+    static inline const Vec_short* gVDiag6[N_STAGES_FM]  = {};
+    static inline const Vec_short* gVDiag7[N_STAGES_FM]  = {};
+    static inline const Vec_short* gVDiag8[N_STAGES_FM]  = {};
+    static inline const Vec_short* gVEdge1[N_STAGES_FM]  = {};  // EDGE2X
+    static inline const Vec_short* gVEdge2[N_STAGES_FM]  = {};  // EDGE64
+    static inline const Vec_short* gVEdge3[N_STAGES_FM]  = {};  // EDGE2*(3/2)
+    static inline const Vec_short* gVEdge4[N_STAGES_FM]  = {};  // EDGE2*5
+    static inline const Vec_short* gVHv2[N_STAGES_FM]    = {};
+    static inline const Vec_short* gVHv3[N_STAGES_FM]    = {};
+    static inline const Vec_short* gVHv4[N_STAGES_FM]    = {};
+    static inline const Vec_short* gVCorner[N_STAGES_FM] = {};
 
 #endif
 

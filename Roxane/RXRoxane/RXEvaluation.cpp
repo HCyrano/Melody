@@ -132,7 +132,7 @@ void RXEvaluation::load() {
     for(unsigned int stage = 0; stage < N_STAGES_FM; ++stage) {
         
         const std::string filename_V_arr[] = {"weight_Va_v12.bin", "weight_Vb_v12.bin"};
-        const std::string filename_V = filename_V_arr[stage];
+        const std::string filename_V = filename_V_arr[FM_SRC[stage]];
 
         std::ifstream from_V(path + filename_V, std::ios::binary);
         
@@ -155,7 +155,11 @@ void RXEvaluation::load() {
                     short v = eval_V[stage][f][i].data[r];
                     n2 += int(v) * v;
                 }
-                eval_V[stage][f][i].norm2 = n2;
+                for (int k = 0; k < 8; ++k) {
+                    const int st = FM_FIRST[stage] + k;
+                    const int wl = st < 60 ? eval_w[st][f][int(i) - ((f != MOB_P && f != MOB_O) ? int(sizes[f] / 2) : 0)] : 0;
+                    eval_V[stage][f][i].c[k] = 512 * wl - n2;
+                }
             }
             
             if (f != MOB_P && f != MOB_O)
@@ -267,7 +271,7 @@ void RXEvaluation::unload() {
     }
 
 #ifdef FACT_MACH
-    for(int stage = 0; stage <2; ++stage) {
+    for(unsigned int stage = 0; stage < N_STAGES_FM; ++stage) {
         
         for (Feature f : all_features) {
             
