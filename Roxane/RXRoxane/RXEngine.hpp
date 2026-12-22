@@ -305,7 +305,7 @@ public:
     RXMove _move[61][34];
     LocalTT tt;
 #ifdef USE_EVALCACHE
-    RXEvalCache eval_cache{15};   // l'initialiseur sert aux deux constructeurs
+    RXEvalCache eval_cache{SIZE_EVALCACHE};   // l'initialiseur sert aux deux constructeurs
 #endif
     
     std::mutex lock;
@@ -777,7 +777,7 @@ inline float RXEngine::sigma(const int n_empty, const int depth, const int depth
                 results[mid] * w_mid +
                 results[end] * w_end;
     
-    return std::min(30.0f, std::max(2.7f, res));
+    return std::clamp(res, 2.7f, 30.0f);
 }
 
 
@@ -844,7 +844,7 @@ inline float RXEngine::sigma(const int n_empty, const int depth, const int depth
 
     float res = w_early*sig_early + w_mid * sig_mid + w_end * sig_end;
 
-    return std::max(2.7f, res);
+    return std::clamp(res, 2.7f, 30.0f);
 
 }
 
@@ -911,7 +911,7 @@ inline float RXEngine::sigma(const int n_empty, const int depth, const int depth
 
     float res = w_mid * sig_mid + w_end * sig_end;
 
-    return std::max(2.7f, res);
+    return std::clamp(res, 2.7f, 30.0f);
 }
 
 
@@ -964,7 +964,7 @@ inline float RXEngine::sigma(const int n_empty, const int depth, const int depth
 #endif
     
     //sigma with lower bound at 2,7
-    return std::max(2.7f, sigma);
+    return std::clamp(sigma, 2.7f, 30.0f);
 
 }
 
@@ -977,7 +977,6 @@ inline int RXEngine::probcut_bounds(const RXBitBoard& board, const int selectivi
     // Performance ELO : +12 pts ±7 : LLR: 3.7458  (bornes : [-2.94, 2.94])
     float coeff_sc = 1.0f + (std::abs(alpha)/160.0f - 0.1f);
 
-    //error evaluation with lower bound at 3
     int eval_error = static_cast<int>(std::round(sigma(board.n_empty, depth, depth_probcut) * coeff_pv * coeff_sc * PERCENTILE[selectivity]));
     
     lower_bound = std::max(-MAX_SCORE, alpha - eval_error);

@@ -1690,13 +1690,12 @@ int RXEngine::pTime_next_level(RXBitBoard& board, int time_level, int depth, int
             probable_Time_next_level = time_level * 9;
             
         } else if(depth>13 && time_level != 0) {
-            //*log << "                  depth " << depth << " to " << next_depth << std::endl;
             
-            
-            double width = std::min(pow(board.n_nodes, 1.0/depth), 1.85); //std::max
-            double newNodes = pow(width, next_depth);
-            
-            probable_Time_next_level = static_cast<int>(newNodes/(board.n_nodes/time_level));
+            // croissance par demi-coup, plafonnée
+            const double width = std::min(std::pow(static_cast<double>(board.n_nodes), 1.0/depth), 1.45);
+
+            // temps mesuré x croissance pour (next_depth - depth) demi-coups
+            probable_Time_next_level = static_cast<int>(time_level * std::pow(width, next_depth - depth));
             
         }
         

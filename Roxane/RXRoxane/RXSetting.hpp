@@ -42,6 +42,9 @@
 
 //eval_cache
 #define USE_EVALCACHE
+#ifdef USE_EVALCACHE
+    #define SIZE_EVALCACHE 14
+#endif
 
 //Matchs avec / sans alpha_cut 91/157/49 [297]
 //#define USE_PROBCUT_ALPHA
