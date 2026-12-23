@@ -192,22 +192,7 @@ inline int acc_score(const int   stage,
                      )
 {
     using enum RXEvaluation::Feature;
-    
-    const short* RX_RESTRICT const mob_P  = tab_eval[MOB_P];
-    const short* RX_RESTRICT const mob_O  = tab_eval[MOB_O];
-    const short* RX_RESTRICT const diag5  = tab_eval[DIAG5];
-    const short* RX_RESTRICT const diag6  = tab_eval[DIAG6];
-    const short* RX_RESTRICT const diag7  = tab_eval[DIAG7];
-    const short* RX_RESTRICT const diag8  = tab_eval[DIAG8];
-    const short* RX_RESTRICT const edge1  = tab_eval[EDGE1];
-    const short* RX_RESTRICT const edge2  = tab_eval[EDGE2];
-    const short* RX_RESTRICT const edge3  = tab_eval[EDGE3];
-    const short* RX_RESTRICT const edge4  = tab_eval[EDGE4];
-    const short* RX_RESTRICT const hv2    = tab_eval[HV2];
-    const short* RX_RESTRICT const hv3    = tab_eval[HV3];
-    const short* RX_RESTRICT const hv4    = tab_eval[HV4];
-    const short* RX_RESTRICT const corner = tab_eval[CORNER];
-    
+        
     // -------------------------------------------------------------------------
     // Precomputed Mobility
     // -------------------------------------------------------------------------
@@ -229,13 +214,7 @@ inline int acc_score(const int   stage,
     const unsigned long long maskB = filled & 0x0102000000000201ULL;
     const unsigned long long maskC = filled & 0x0000000000004281ULL;
     const unsigned long long maskD = filled & 0x8040000000004080ULL;
-    
-    // Selection of branch-friendly table
-    const short* RX_RESTRICT const edgeA = maskA? edge1 : edge2;
-    const short* RX_RESTRICT const edgeB = maskB? edge1 : edge2;
-    const short* RX_RESTRICT const edgeC = maskC? edge1 : edge2;
-    const short* RX_RESTRICT const edgeD = maskD? edge1 : edge2;
-    
+        
     
     const int mask = color >> 31;   // 0x00000000 si color=+1, 0xFFFFFFFF si color=-1
     
@@ -345,6 +324,8 @@ inline int acc_score(const int   stage,
     const int cp48 = _mm256_extract_epi32(vcp48_51, 0), cp49 = _mm256_extract_epi32(vcp48_51, 1);
 
 #else
+    
+    //version scalaire inutilisée, conservée pour la comprehension
     auto cp = [mask, p] RX_LAMBDA_INLINE (int i) -> int {
         return (p[i] ^ mask) - mask;
     };
@@ -383,6 +364,28 @@ inline int acc_score(const int   stage,
     int eval = 0;
 
     if (!use_fm) {
+        
+        const short* RX_RESTRICT const mob_P  = tab_eval[MOB_P];
+        const short* RX_RESTRICT const mob_O  = tab_eval[MOB_O];
+        const short* RX_RESTRICT const diag5  = tab_eval[DIAG5];
+        const short* RX_RESTRICT const diag6  = tab_eval[DIAG6];
+        const short* RX_RESTRICT const diag7  = tab_eval[DIAG7];
+        const short* RX_RESTRICT const diag8  = tab_eval[DIAG8];
+        const short* RX_RESTRICT const edge1  = tab_eval[EDGE1];
+        const short* RX_RESTRICT const edge2  = tab_eval[EDGE2];
+        const short* RX_RESTRICT const edge3  = tab_eval[EDGE3];
+        const short* RX_RESTRICT const edge4  = tab_eval[EDGE4];
+        const short* RX_RESTRICT const hv2    = tab_eval[HV2];
+        const short* RX_RESTRICT const hv3    = tab_eval[HV3];
+        const short* RX_RESTRICT const hv4    = tab_eval[HV4];
+        const short* RX_RESTRICT const corner = tab_eval[CORNER];
+
+        // Selection of branch-friendly table
+        const short* RX_RESTRICT const edgeA = maskA? edge1 : edge2;
+        const short* RX_RESTRICT const edgeB = maskB? edge1 : edge2;
+        const short* RX_RESTRICT const edgeC = maskC? edge1 : edge2;
+        const short* RX_RESTRICT const edgeD = maskD? edge1 : edge2;
+
         eval  = mob_P[mob_Player];
         eval += mob_O[mob_Opponent];
         
@@ -445,7 +448,7 @@ inline int acc_score(const int   stage,
             // RANK=16 : somme des vecteurs latents en int16 (bornes garanties par la conception des V)
             // Σ_i (‖v_i‖² - 512*poids linéaire) accumulé en scalaire (précalculé au chargement)
             __m256i sum = _mm256_setzero_si256();   // 16 × int16 : Σ x_i
-            int sum_norm2 = 0;                      // Σ_i Σ_r x_ir²
+            int sum_norm2 = 0;                      // Σ_i (‖v_i‖² - 512*poids linéaire)
 
             auto acc = [&] RX_LAMBDA_INLINE (const Vec_short* RX_RESTRICT V, int idx) {
                 const Vec_short& v_ref = V[idx];
@@ -454,9 +457,9 @@ inline int acc_score(const int   stage,
             };
             
 #else
-            
+            //version scalaire inutilisée, conservée pour la comprehension
             int sum_vx[RANK] = {};   // Σ_i x_ir, par composante r (int32)
-            int sum_norm2    = 0;    // Σ_i ‖v_i‖²
+            int sum_norm2    = 0;    // Σ_i (‖v_i‖² - 512*poids linéaire)
 
             auto acc = [&](const Vec_short* V, int idx) RX_LAMBDA_INLINE {
                 const Vec_short& vec = V[idx];
@@ -536,6 +539,7 @@ inline int acc_score(const int   stage,
 
             int fm_interaction = _mm_cvtsi128_si32(r) - sum_norm2;
 #else
+            //version scalaire inutilisée, conservée pour la comprehension
             int fm_interaction = -sum_norm2;
             for (unsigned int r = 0; r < RANK; ++r)
                 fm_interaction += sum_vx[r] * sum_vx[r];
