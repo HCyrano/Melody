@@ -12,6 +12,10 @@
 # cmd.exe (mkdir, del, rmdir "a la Windows"), pas des commandes
 # Unix. Pour un build via g++/MinGW, utiliser le Makefile GNU
 # habituel a la place.
+#
+# ATTENTION : garder ce fichier en ASCII pur (pas d'accents) et garder
+# /utf-8 dans CXXFLAGS. Sans cela, la compilation echoue sur les Windows
+# dont la page de codes n'est pas UTF-8 (cp932 au Japon par exemple).
 # ============================================================
 
 CXX = cl
@@ -45,7 +49,7 @@ CXXFLAGS = /nologo /utf-8 /std:c++latest /O2 /GL /fp:fast /EHsc /W3 \
            /wd4267 /wd4244 /wd4101 /wd5054 \
            $(ARCH_FLAGS) \
            /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS \
-           /I include /I Roxane\RXRoxane /I Roxane\GGS_Client /I Roxane\Std_Client \
+           /I Roxane\RXRoxane /I Roxane\GGS_Client /I Roxane\Std_Client \
            /c
            
 # /LTCG requis car les objets sont compiles avec /GL
@@ -80,11 +84,19 @@ OBJS = \
     $(BUILD_DIR)\IOStdProtocol.obj \
     $(BUILD_DIR)\StdInput.obj
 
+HDRS = Roxane\RXRoxane\*.hpp Roxane\GGS_Client\*.hpp Roxane\Std_Client\*.hpp
+
 # ============================================================
 # Regles
 # ============================================================
 
 all: $(TARGET)
+
+# Recompiler si un en-tete change (nmake ne suit pas les #include)
+$(OBJS): $(HDRS)
+
+# Ces deux .cpp sont inclus par RXBitBoard.cpp
+$(BUILD_DIR)\RXBitBoard.obj: Roxane\RXRoxane\RXBBDoFlips_AVX2.cpp Roxane\RXRoxane\RXBBCountFlips_AVX2.cpp Roxane\RXRoxane\RXBBDoFlips_NEON.cpp Roxane\RXRoxane\RXBBCountFlips_NEON.cpp
 
 $(TARGET): $(OBJS)
     $(CXX) /nologo $(OBJS) /Fe$(TARGET) /link $(LDFLAGS) $(LIBS)
@@ -126,8 +138,10 @@ $(TARGET): $(OBJS)
 # Utilitaires
 # ============================================================
 
+# Les poids (weight_*) sont aussi dans build\ : ne jamais effacer le dossier entier
 clean:
-    @if exist $(BUILD_DIR) rmdir /S /Q $(BUILD_DIR)
+    @if exist $(BUILD_DIR)\*.obj del /Q $(BUILD_DIR)\*.obj
+    @if exist $(TARGET) del /Q $(TARGET)
 
 rebuild: clean all
 

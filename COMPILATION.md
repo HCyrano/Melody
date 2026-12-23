@@ -56,7 +56,7 @@ This project requires modern processor architectures with hardware support for S
     ```bash
     make
     ```
-    *Expected output ending with:* `✅ Build OK → build/Melody [OS/ARCH]`
+    *Expected output ending with:* `Build OK -> build/Melody [OS/ARCH]`
 
     **Windows:**
     ```bat
@@ -104,7 +104,8 @@ Once compiled, you must move the newly generated binary into the official Melody
 | :--- | :--- |
 | `make` | Compile (only modified files) |
 | `make rebuild` | Recompile everything from scratch |
-| `make clean` | Delete the entire build/ folder |
+| `make clean` | Delete objects and binary (weights are kept) |
+| `make LTO=0` | Compile without link-time optimization |
 | `make cleanobj` | Delete .o and .d files but keep the binary |
 | `make info` | Display detected configuration |
 
@@ -121,7 +122,7 @@ Once compiled, you must move the newly generated binary into the official Melody
 | :--- | :--- |
 | `nmake /f Makefile.win` | Compile (only modified files) |
 | `nmake /f Makefile.win rebuild` | Recompile everything from scratch |
-| `nmake /f Makefile.win clean` | Delete the entire build\ folder |
+| `nmake /f Makefile.win clean` | Delete objects and binary (weights are kept) |
 | `nmake /f Makefile.win info` | Display detected configuration |
 
 >[!TIP]
