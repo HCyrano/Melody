@@ -231,7 +231,7 @@ inline int acc_score(const int   stage,
 #elifdef ARCH_X86_AVX2
     
     const __m256i vmask8 = _mm256_set1_epi32(mask);
-    for (unsignedint i = 0; i < RXPattern::N_PATTERNS; i += 8) {
+    for (unsigned int i = 0; i < RXPattern::N_PATTERNS; i += 8) {
         const __m256i v = _mm256_loadu_si256((const __m256i*)(p + i));
         _mm256_store_si256((__m256i*)(cp_buf + i), _mm256_sub_epi32(_mm256_xor_si256(v, vmask8), vmask8));
     }
