@@ -225,13 +225,13 @@ inline int acc_score(const int   stage,
 #ifdef ARCH_ARM_NEON
     
     const int32x4_t vmask4 = vdupq_n_s32(mask);
-    for (int i = 0; i < 52; i += 4)
+    for (unsigned int i = 0; i < RXPattern::N_PATTERNS; i += 4)
         vst1q_s32(cp_buf + i, vsubq_s32(veorq_s32(vld1q_s32(p + i), vmask4), vmask4));
     
 #elifdef ARCH_X86_AVX2
     
     const __m256i vmask8 = _mm256_set1_epi32(mask);
-    for (int i = 0; i < 56; i += 8) {
+    for (unsignedint i = 0; i < RXPattern::N_PATTERNS; i += 8) {
         const __m256i v = _mm256_loadu_si256((const __m256i*)(p + i));
         _mm256_store_si256((__m256i*)(cp_buf + i), _mm256_sub_epi32(_mm256_xor_si256(v, vmask8), vmask8));
     }
@@ -239,7 +239,7 @@ inline int acc_score(const int   stage,
 #else
     
     //version scalaire inutilisée, conservée pour la comprehension
-    for (int i = 0; i < 50; ++i)
+    for (unsigned int i = 0; i < RXPattern::N_PATTERNS; ++i)
         cp_buf[i] = (p[i] ^ mask) - mask;
     
 #endif
