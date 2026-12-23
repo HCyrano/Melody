@@ -216,8 +216,8 @@ inline int acc_score(const int   stage,
 
 
     RXBitBoard::Mobility mob  = RXBitBoard::dual_count_legal_moves(P, O);
-    unsigned int mob_Player   = mob.player;
-    unsigned int mob_Opponent = mob.opponent;
+    unsigned int mob_Player   = std::min(MOB_MAX, mob.player);
+    unsigned int mob_Opponent = std::min(MOB_MAX, mob.opponent);
 
 
     
@@ -369,8 +369,6 @@ inline int acc_score(const int   stage,
     
 #endif
     
-    mob_Player   = std::min(MOB_MAX, mob_Player);
-    mob_Opponent = std::min(MOB_MAX, mob_Opponent);
     
     // -------------------------------------------------------------------------
     // Linear Evaluation: Standard weight accumulation for mobility and patterns

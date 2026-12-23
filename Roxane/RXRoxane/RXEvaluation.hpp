@@ -35,7 +35,7 @@ static constexpr unsigned int RANK = 16;
 
 struct alignas(64) Vec_short {
     short data[RANK];
-    int c[8];        // 512*poids lineaire - norm2, pour les 8 stages couverts
+    int c[8];        // 512*poids lineaire - norm2, jusqu'à 8 stages par bloc (5 utilisés).
     
     //short& operator[](int i)             { return data[i]; }
     const short& operator[](int i) const { return data[i]; }
@@ -51,8 +51,7 @@ class alignas(64) RXEvaluation {
     public:
     static constexpr unsigned int N_STAGES_FM = 9;
     static constexpr int FM_FIRST[N_STAGES_FM] = {10,15,20,25,30,35,40,45,50};
-    static constexpr int FM_SRC[N_STAGES_FM]   = {0,1,2,3,4,5,6,7,8};
-    static constexpr unsigned char FM_ID[60] = {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,2,2,2,2,2,3,3,3,3,3,4,4,4,4,4,5,5,5,5,5,6,6,6,6,6,7,7,7,7,7,8,8,8,8,8,8,8,8,8,8};
+    static constexpr unsigned char FM_ID[N_STAGES_EVAL] = {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,2,2,2,2,2,3,3,3,3,3,4,4,4,4,4,5,5,5,5,5,6,6,6,6,6,7,7,7,7,7,8,8,8,8,8,8,8,8,8,8};
 
 
 
@@ -88,7 +87,7 @@ class alignas(64) RXEvaluation {
     static void unload();
     
     static std::string get_version() {
-            return "FM_R16i16 2026-05-28";
+            return "FM_9x_R16i16 2026-12-22";
         }
 
     

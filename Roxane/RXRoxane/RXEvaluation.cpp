@@ -129,10 +129,11 @@ void RXEvaluation::load() {
 
     // --- weight_V.bin ---
 
-    for(unsigned int stage = 0; stage < N_STAGES_FM; ++stage) {
+    for(unsigned int bloc = 0; bloc < N_STAGES_FM; ++bloc) {
         
         const std::string filename_V_arr[] = {"weight_V0_v13.bin", "weight_V1_v13.bin", "weight_V2_v13.bin", "weight_V3_v13.bin", "weight_V4_v13.bin", "weight_V5_v13.bin", "weight_V6_v13.bin", "weight_V7_v13.bin", "weight_V8_v13.bin"};
-        const std::string filename_V = filename_V_arr[FM_SRC[stage]];
+        static_assert(std::size(filename_V_arr) == N_STAGES_FM, "un fichier de poids par bloc FM");
+        const std::string filename_V = filename_V_arr[bloc];
 
         std::ifstream from_V(path + filename_V, std::ios::binary);
         
@@ -143,46 +144,46 @@ void RXEvaluation::load() {
 
         for (Feature f :all_features) {
             
-            eval_V[stage][f] = new Vec_short[sizes[f]];
+            eval_V[bloc][f] = new Vec_short[sizes[f]];
             // Lecture donnée par donnée pour ignorer le padding
             for (unsigned int i = 0; i < sizes[f]; ++i) {
-                from_V.read(reinterpret_cast<char*>(eval_V[stage][f][i].data), sizeof(short) * RANK);
+                from_V.read(reinterpret_cast<char*>(eval_V[bloc][f][i].data), sizeof(short) * RANK);
                 check_read(from_V, filename_V, f);
                 
                 // Précalculer les norm2
                 int n2 = 0;
                 for (unsigned r = 0; r < RANK; ++r) {
-                    short v = eval_V[stage][f][i].data[r];
+                    short v = eval_V[bloc][f][i].data[r];
                     n2 += int(v) * v;
                 }
                 for (int k = 0; k < 8; ++k) {
-                    const int st = FM_FIRST[stage] + k;
+                    const int st = FM_FIRST[bloc] + k;
                     const int wl = st < 60 ? eval_w[st][f][int(i) - ((f != MOB_P && f != MOB_O) ? int(sizes[f] / 2) : 0)] : 0;
-                    eval_V[stage][f][i].c[k] = 512 * wl - n2;
+                    eval_V[bloc][f][i].c[k] = 512 * wl - n2;
                 }
             }
             
             if (f != MOB_P && f != MOB_O)
-                eval_V[stage][f] += sizes[f] / 2;
+                eval_V[bloc][f] += sizes[f] / 2;
         }
         
         from_V.close();
         
         // Static global pointers
-        gVMob_P[stage]  = RXEvaluation::eval_V[stage][MOB_P];
-        gVMob_O[stage]  = RXEvaluation::eval_V[stage][MOB_O];
-        gVDiag5[stage]  = RXEvaluation::eval_V[stage][DIAG5];
-        gVDiag6[stage]  = RXEvaluation::eval_V[stage][DIAG6];
-        gVDiag7[stage]  = RXEvaluation::eval_V[stage][DIAG7];
-        gVDiag8[stage]  = RXEvaluation::eval_V[stage][DIAG8];
-        gVEdge1[stage]  = RXEvaluation::eval_V[stage][EDGE1];
-        gVEdge2[stage]  = RXEvaluation::eval_V[stage][EDGE2];
-        gVEdge3[stage]  = RXEvaluation::eval_V[stage][EDGE3];
-        gVEdge4[stage]  = RXEvaluation::eval_V[stage][EDGE4];
-        gVHv2[stage]    = RXEvaluation::eval_V[stage][HV2];
-        gVHv3[stage]    = RXEvaluation::eval_V[stage][HV3];
-        gVHv4[stage]    = RXEvaluation::eval_V[stage][HV4];
-        gVCorner[stage] = RXEvaluation::eval_V[stage][CORNER];
+        gVMob_P[bloc]  = RXEvaluation::eval_V[bloc][MOB_P];
+        gVMob_O[bloc]  = RXEvaluation::eval_V[bloc][MOB_O];
+        gVDiag5[bloc]  = RXEvaluation::eval_V[bloc][DIAG5];
+        gVDiag6[bloc]  = RXEvaluation::eval_V[bloc][DIAG6];
+        gVDiag7[bloc]  = RXEvaluation::eval_V[bloc][DIAG7];
+        gVDiag8[bloc]  = RXEvaluation::eval_V[bloc][DIAG8];
+        gVEdge1[bloc]  = RXEvaluation::eval_V[bloc][EDGE1];
+        gVEdge2[bloc]  = RXEvaluation::eval_V[bloc][EDGE2];
+        gVEdge3[bloc]  = RXEvaluation::eval_V[bloc][EDGE3];
+        gVEdge4[bloc]  = RXEvaluation::eval_V[bloc][EDGE4];
+        gVHv2[bloc]    = RXEvaluation::eval_V[bloc][HV2];
+        gVHv3[bloc]    = RXEvaluation::eval_V[bloc][HV3];
+        gVHv4[bloc]    = RXEvaluation::eval_V[bloc][HV4];
+        gVCorner[bloc] = RXEvaluation::eval_V[bloc][CORNER];
 
     }
     
@@ -195,9 +196,9 @@ void RXEvaluation::load() {
     // Titre principal
     std::cout << "\n=== Diagnostic eval_V (RANK=" << RANK << ") ===\n" << std::endl;
     
-    for(unsigned int stage = 0; stage < N_STAGES_FM; ++stage) {
+    for(unsigned int bloc = 0; bloc < N_STAGES_FM; ++bloc) {
         
-        std::cout << "stage : " << stage << std::endl;
+        std::cout << "bloc : " << bloc << std::endl;
         
         // Ligne d'en-tête (Titres)
         std::cout << std::left  << std::setw(10) << "Feature" << "  "
@@ -223,7 +224,7 @@ void RXEvaluation::load() {
             
             for (int idx = -interval; idx <= (int)(sizes[f] - 1 - interval); idx++) {
                 for (unsigned int r = 0; r < RANK; r++) {
-                    short v = eval_V[stage][f][idx][r];
+                    short v = eval_V[bloc][f][idx][r];
                     if (v == 0)             zeros++;
                     if (v >= -127 && v <= 127) in127++;
                     if (v < fmin) fmin = v;
@@ -271,22 +272,22 @@ void RXEvaluation::unload() {
     }
 
 #ifdef FACT_MACH
-    for(unsigned int stage = 0; stage < N_STAGES_FM; ++stage) {
+    for(unsigned int bloc = 0; bloc < N_STAGES_FM; ++bloc) {
         
         for (Feature f : all_features) {
             
             if (f != MOB_P && f != MOB_O)
-                eval_V[stage][f] -= sizes[f] / 2;
-            delete[] eval_V[stage][f];
-            eval_V[stage][f] = nullptr;
+                eval_V[bloc][f] -= sizes[f] / 2;
+            delete[] eval_V[bloc][f];
+            eval_V[bloc][f] = nullptr;
         }
         
         // Invalidate FM global pointers
-        gVMob_P[stage] = gVMob_O[stage] = nullptr;
-        gVDiag5[stage] = gVDiag6[stage] = gVDiag7[stage] = gVDiag8[stage] = nullptr;
-        gVEdge1[stage] = gVEdge2[stage] = gVEdge3[stage] = gVEdge4[stage] = nullptr;
-        gVHv2[stage]   = gVHv3[stage]   = gVHv4[stage]   = nullptr;
-        gVCorner[stage] = nullptr;
+        gVMob_P[bloc] = gVMob_O[bloc] = nullptr;
+        gVDiag5[bloc] = gVDiag6[bloc] = gVDiag7[bloc] = gVDiag8[bloc] = nullptr;
+        gVEdge1[bloc] = gVEdge2[bloc] = gVEdge3[bloc] = gVEdge4[bloc] = nullptr;
+        gVHv2[bloc]   = gVHv3[bloc]   = gVHv4[bloc]   = nullptr;
+        gVCorner[bloc] = nullptr;
         
     }
     
