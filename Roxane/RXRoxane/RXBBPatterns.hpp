@@ -373,34 +373,43 @@ inline int acc_score(const int   stage,
     // -------------------------------------------------------------------------
     // Linear Evaluation: Standard weight accumulation for mobility and patterns
     // -------------------------------------------------------------------------
-    int
-    eval = 0;
-    const bool use_fm = UseFM && stage > FM_STAGE_MIN && stage < FM_STAGE_MAX;
-    if (!use_fm) { // sinon les poids lineaires sont lus avec V
-    eval  = mob_P[mob_Player];
-    eval += mob_O[mob_Opponent];
-    
-    eval += diag5[cp0]  + diag5[cp1]  + diag5[cp2]  + diag5[cp3];
-    eval += diag6[cp4]  + diag6[cp5]  + diag6[cp6]  + diag6[cp7];
-    eval += diag7[cp8]  + diag7[cp9]  + diag7[cp10] + diag7[cp11];
-    eval += diag8[cp12] + diag8[cp13];
-    
-    eval += edgeA[cpA] + edgeB[cpB] + edgeC[cpC] + edgeD[cpD];
-    
-    eval += edge3[cp22] + edge3[cp23] + edge3[cp24] + edge3[cp25];
-    eval += edge4[cp26] + edge4[cp27] + edge4[cp28] + edge4[cp29]
-          + edge4[cp30] + edge4[cp31] + edge4[cp32] + edge4[cp33];
-    
-    eval += hv2[cp34] + hv2[cp35] + hv2[cp36] + hv2[cp37];
-    eval += hv3[cp38] + hv3[cp39] + hv3[cp40] + hv3[cp41];
-    eval += hv4[cp42] + hv4[cp43] + hv4[cp44] + hv4[cp45];
-    
-    eval += corner[cp46] + corner[cp47] + corner[cp48] + corner[cp49];
-    
+    // Avec FM, les poids lineaires sont deja dans Vec_short::c
+    bool use_fm = false;
+#ifdef FACT_MACH
+    if constexpr (UseFM)
+        use_fm = stage > FM_STAGE_MIN && stage < FM_STAGE_MAX;
+#endif
+
+    int eval = 0;
+
+    if (!use_fm) {
+        eval  = mob_P[mob_Player];
+        eval += mob_O[mob_Opponent];
+        
+        eval += diag5[cp0]  + diag5[cp1]  + diag5[cp2]  + diag5[cp3];
+        eval += diag6[cp4]  + diag6[cp5]  + diag6[cp6]  + diag6[cp7];
+        eval += diag7[cp8]  + diag7[cp9]  + diag7[cp10] + diag7[cp11];
+        eval += diag8[cp12] + diag8[cp13];
+        
+        eval += edgeA[cpA] + edgeB[cpB] + edgeC[cpC] + edgeD[cpD];
+        
+        eval += edge3[cp22] + edge3[cp23] + edge3[cp24] + edge3[cp25];
+        eval += edge4[cp26] + edge4[cp27] + edge4[cp28] + edge4[cp29]
+        + edge4[cp30] + edge4[cp31] + edge4[cp32] + edge4[cp33];
+        
+        eval += hv2[cp34] + hv2[cp35] + hv2[cp36] + hv2[cp37];
+        eval += hv3[cp38] + hv3[cp39] + hv3[cp40] + hv3[cp41];
+        eval += hv4[cp42] + hv4[cp43] + hv4[cp44] + hv4[cp45];
+        
+        eval += corner[cp46] + corner[cp47] + corner[cp48] + corner[cp49];
+        
     }
+    
+    
     // -------------------------------------------------------------------------
     // FM Correction: Captures non-linear interactions between features
     // -------------------------------------------------------------------------
+    
 #ifdef FACT_MACH
     
     if constexpr (UseFM) {
