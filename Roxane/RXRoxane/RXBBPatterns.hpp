@@ -218,137 +218,41 @@ inline int acc_score(const int   stage,
     
     const int mask = color >> 31;   // 0x00000000 si color=+1, 0xFFFFFFFF si color=-1
     
-#ifdef  ARCH_ARM_NEON
+    // ── Calcul SIMD des 50 indices : cp[i] = (patt[i] ^ mask) - mask ─────────
+    // patt[50..63] = padding : on peut traiter 56 valeurs
+    alignas(64) int cp_buf[56];
     
-    // ── Calcul SIMD des (50+2) 50 cp = (patt[i] ^ mask) - mask ────────────────
-    // patt[] est int[64], on charge en int32x4, on XOR+SUB vectoriellement
+#ifdef ARCH_ARM_NEON
     
-    const int32_t* pp = p;
-    int32x4_t vmask4  = vdupq_n_s32(mask);
+    const int32x4_t vmask4 = vdupq_n_s32(mask);
+    for (int i = 0; i < 52; i += 4)
+        vst1q_s32(cp_buf + i, vsubq_s32(veorq_s32(vld1q_s32(p + i), vmask4), vmask4));
     
-    // Charger et transformer les 46 indices (12 groupes de 4, + reste)
-    int32x4_t vcp_0__3  = vsubq_s32(veorq_s32(vld1q_s32(pp +  0), vmask4), vmask4);
-    int32x4_t vcp_4__7  = vsubq_s32(veorq_s32(vld1q_s32(pp +  4), vmask4), vmask4);
-    int32x4_t vcp_8_11  = vsubq_s32(veorq_s32(vld1q_s32(pp +  8), vmask4), vmask4);
-    int32x4_t vcp12_15  = vsubq_s32(veorq_s32(vld1q_s32(pp + 12), vmask4), vmask4);
-    int32x4_t vcp16_19  = vsubq_s32(veorq_s32(vld1q_s32(pp + 16), vmask4), vmask4);
-    int32x4_t vcp20_23  = vsubq_s32(veorq_s32(vld1q_s32(pp + 20), vmask4), vmask4);
-    int32x4_t vcp24_27  = vsubq_s32(veorq_s32(vld1q_s32(pp + 24), vmask4), vmask4);
-    int32x4_t vcp28_31  = vsubq_s32(veorq_s32(vld1q_s32(pp + 28), vmask4), vmask4);
-    int32x4_t vcp32_35  = vsubq_s32(veorq_s32(vld1q_s32(pp + 32), vmask4), vmask4);
-    int32x4_t vcp36_39  = vsubq_s32(veorq_s32(vld1q_s32(pp + 36), vmask4), vmask4);
-    int32x4_t vcp40_43  = vsubq_s32(veorq_s32(vld1q_s32(pp + 40), vmask4), vmask4);
-    int32x4_t vcp44_47  = vsubq_s32(veorq_s32(vld1q_s32(pp + 44), vmask4), vmask4);
-    int32x4_t vcp48_51  = vsubq_s32(veorq_s32(vld1q_s32(pp + 48), vmask4), vmask4);
-    
-    // pp+48 charge 4 ints mais seuls [48] et [49] sont utilisés — les 2 extras
-    // sont lus mais jamais utilisés, inoffensif si patt[50..51] est accessible
-    // patt[50..63] sont du padding
-    
-    // Extraire les scalaires nécessaires
-    // (le compilateur les garde en registre — pas d'aller-retour mémoire)
-    const int cp0  = vgetq_lane_s32(vcp_0__3,  0), cp1  = vgetq_lane_s32(vcp_0__3,  1);
-    const int cp2  = vgetq_lane_s32(vcp_0__3,  2), cp3  = vgetq_lane_s32(vcp_0__3,  3);
-    const int cp4  = vgetq_lane_s32(vcp_4__7,  0), cp5  = vgetq_lane_s32(vcp_4__7,  1);
-    const int cp6  = vgetq_lane_s32(vcp_4__7,  2), cp7  = vgetq_lane_s32(vcp_4__7,  3);
-    const int cp8  = vgetq_lane_s32(vcp_8_11,  0), cp9  = vgetq_lane_s32(vcp_8_11,  1);
-    const int cp10 = vgetq_lane_s32(vcp_8_11,  2), cp11 = vgetq_lane_s32(vcp_8_11,  3);
-    const int cp12 = vgetq_lane_s32(vcp12_15,  0), cp13 = vgetq_lane_s32(vcp12_15,  1);
-    
-    const int cpA = maskA ? vgetq_lane_s32(vcp12_15, 2) : vgetq_lane_s32(vcp16_19, 2);
-    const int cpB = maskB ? vgetq_lane_s32(vcp12_15, 3) : vgetq_lane_s32(vcp16_19, 3);
-    const int cpC = maskC ? vgetq_lane_s32(vcp16_19, 0) : vgetq_lane_s32(vcp20_23, 0);
-    const int cpD = maskD ? vgetq_lane_s32(vcp16_19, 1) : vgetq_lane_s32(vcp20_23, 1);
-    
-    const int cp22 = vgetq_lane_s32(vcp20_23,  2), cp23 = vgetq_lane_s32(vcp20_23,  3);
-    const int cp24 = vgetq_lane_s32(vcp24_27,  0), cp25 = vgetq_lane_s32(vcp24_27,  1);
-    const int cp26 = vgetq_lane_s32(vcp24_27,  2), cp27 = vgetq_lane_s32(vcp24_27,  3);
-    const int cp28 = vgetq_lane_s32(vcp28_31,  0), cp29 = vgetq_lane_s32(vcp28_31,  1);
-    const int cp30 = vgetq_lane_s32(vcp28_31,  2), cp31 = vgetq_lane_s32(vcp28_31,  3);
-    const int cp32 = vgetq_lane_s32(vcp32_35,  0), cp33 = vgetq_lane_s32(vcp32_35,  1);
-    const int cp34 = vgetq_lane_s32(vcp32_35,  2), cp35 = vgetq_lane_s32(vcp32_35,  3);
-    const int cp36 = vgetq_lane_s32(vcp36_39,  0), cp37 = vgetq_lane_s32(vcp36_39,  1);
-    const int cp38 = vgetq_lane_s32(vcp36_39,  2), cp39 = vgetq_lane_s32(vcp36_39,  3);
-    const int cp40 = vgetq_lane_s32(vcp40_43,  0), cp41 = vgetq_lane_s32(vcp40_43,  1);
-    const int cp42 = vgetq_lane_s32(vcp40_43,  2), cp43 = vgetq_lane_s32(vcp40_43,  3);
-    const int cp44 = vgetq_lane_s32(vcp44_47,  0), cp45 = vgetq_lane_s32(vcp44_47,  1);
-    const int cp46 = vgetq_lane_s32(vcp44_47,  2), cp47 = vgetq_lane_s32(vcp44_47,  3);
-    const int cp48 = vgetq_lane_s32(vcp48_51,  0), cp49 = vgetq_lane_s32(vcp48_51,  1);
-    //    const int cp50 = vgetq_lane_s32(vcp48_51,  2), cp51 = vgetq_lane_s32(vcp48_51,  3); //padding
-
 #elifdef ARCH_X86_AVX2
-
-    // ── Calcul AVX2 des 50 cp = (patt[i] ^ mask) - mask ──────────────────────
-    // AVX2 traite 8 int32 à la fois (256 bits / 32 bits)
     
-    const int32_t* pp = p;
-    __m256i vmask8 = _mm256_set1_epi32(mask);
+    const __m256i vmask8 = _mm256_set1_epi32(mask);
+    for (int i = 0; i < 56; i += 8) {
+        const __m256i v = _mm256_loadu_si256((const __m256i*)(p + i));
+        _mm256_store_si256((__m256i*)(cp_buf + i), _mm256_sub_epi32(_mm256_xor_si256(v, vmask8), vmask8));
+    }
     
-    // 7 registres × 8 int32 = 56 valeurs (on n'utilise que 50)
-    __m256i vcp_0__7  = _mm256_sub_epi32(_mm256_xor_si256(_mm256_loadu_si256((__m256i*)(pp +  0)), vmask8), vmask8);
-    __m256i vcp_8_15  = _mm256_sub_epi32(_mm256_xor_si256(_mm256_loadu_si256((__m256i*)(pp +  8)), vmask8), vmask8);
-    __m256i vcp16_23  = _mm256_sub_epi32(_mm256_xor_si256(_mm256_loadu_si256((__m256i*)(pp + 16)), vmask8), vmask8);
-    __m256i vcp24_31  = _mm256_sub_epi32(_mm256_xor_si256(_mm256_loadu_si256((__m256i*)(pp + 24)), vmask8), vmask8);
-    __m256i vcp32_39  = _mm256_sub_epi32(_mm256_xor_si256(_mm256_loadu_si256((__m256i*)(pp + 32)), vmask8), vmask8);
-    __m256i vcp40_47  = _mm256_sub_epi32(_mm256_xor_si256(_mm256_loadu_si256((__m256i*)(pp + 40)), vmask8), vmask8);
-    __m256i vcp48_51  = _mm256_sub_epi32(_mm256_xor_si256(_mm256_loadu_si256((__m256i*)(pp + 48)), vmask8), vmask8);
-    // pp+48 charge 8 ints mais seuls [48] et [49] sont utilisés — padding requis jusqu'à [55]
-
-    // Extraire les scalaires (le compilateur les garde en registre)
-    const int cp0  = _mm256_extract_epi32(vcp_0__7, 0), cp1  = _mm256_extract_epi32(vcp_0__7, 1);
-    const int cp2  = _mm256_extract_epi32(vcp_0__7, 2), cp3  = _mm256_extract_epi32(vcp_0__7, 3);
-    const int cp4  = _mm256_extract_epi32(vcp_0__7, 4), cp5  = _mm256_extract_epi32(vcp_0__7, 5);
-    const int cp6  = _mm256_extract_epi32(vcp_0__7, 6), cp7  = _mm256_extract_epi32(vcp_0__7, 7);
-    const int cp8  = _mm256_extract_epi32(vcp_8_15, 0), cp9  = _mm256_extract_epi32(vcp_8_15, 1);
-    const int cp10 = _mm256_extract_epi32(vcp_8_15, 2), cp11 = _mm256_extract_epi32(vcp_8_15, 3);
-    const int cp12 = _mm256_extract_epi32(vcp_8_15, 4), cp13 = _mm256_extract_epi32(vcp_8_15, 5);
-
-    const int cpA = maskA ? _mm256_extract_epi32(vcp_8_15, 6) : _mm256_extract_epi32(vcp16_23, 2);
-    const int cpB = maskB ? _mm256_extract_epi32(vcp_8_15, 7) : _mm256_extract_epi32(vcp16_23, 3);
-    const int cpC = maskC ? _mm256_extract_epi32(vcp16_23, 0) : _mm256_extract_epi32(vcp16_23, 4);
-    const int cpD = maskD ? _mm256_extract_epi32(vcp16_23, 1) : _mm256_extract_epi32(vcp16_23, 5);
-
-    const int cp22 = _mm256_extract_epi32(vcp16_23, 6), cp23 = _mm256_extract_epi32(vcp16_23, 7);
-    const int cp24 = _mm256_extract_epi32(vcp24_31, 0), cp25 = _mm256_extract_epi32(vcp24_31, 1);
-    const int cp26 = _mm256_extract_epi32(vcp24_31, 2), cp27 = _mm256_extract_epi32(vcp24_31, 3);
-    const int cp28 = _mm256_extract_epi32(vcp24_31, 4), cp29 = _mm256_extract_epi32(vcp24_31, 5);
-    const int cp30 = _mm256_extract_epi32(vcp24_31, 6), cp31 = _mm256_extract_epi32(vcp24_31, 7);
-    const int cp32 = _mm256_extract_epi32(vcp32_39, 0), cp33 = _mm256_extract_epi32(vcp32_39, 1);
-    const int cp34 = _mm256_extract_epi32(vcp32_39, 2), cp35 = _mm256_extract_epi32(vcp32_39, 3);
-    const int cp36 = _mm256_extract_epi32(vcp32_39, 4), cp37 = _mm256_extract_epi32(vcp32_39, 5);
-    const int cp38 = _mm256_extract_epi32(vcp32_39, 6), cp39 = _mm256_extract_epi32(vcp32_39, 7);
-    const int cp40 = _mm256_extract_epi32(vcp40_47, 0), cp41 = _mm256_extract_epi32(vcp40_47, 1);
-    const int cp42 = _mm256_extract_epi32(vcp40_47, 2), cp43 = _mm256_extract_epi32(vcp40_47, 3);
-    const int cp44 = _mm256_extract_epi32(vcp40_47, 4), cp45 = _mm256_extract_epi32(vcp40_47, 5);
-    const int cp46 = _mm256_extract_epi32(vcp40_47, 6), cp47 = _mm256_extract_epi32(vcp40_47, 7);
-    const int cp48 = _mm256_extract_epi32(vcp48_51, 0), cp49 = _mm256_extract_epi32(vcp48_51, 1);
-
 #else
     
     //version scalaire inutilisée, conservée pour la comprehension
-    auto cp = [mask, p] RX_LAMBDA_INLINE (int i) -> int {
-        return (p[i] ^ mask) - mask;
-    };
-    
-    const int cp0  = cp(0),  cp1  = cp(1),  cp2  = cp(2),  cp3  = cp(3);
-    const int cp4  = cp(4),  cp5  = cp(5),  cp6  = cp(6),  cp7  = cp(7);
-    const int cp8  = cp(8),  cp9  = cp(9),  cp10 = cp(10), cp11 = cp(11);
-    const int cp12 = cp(12), cp13 = cp(13);
-    
-    const int cpA = maskA ? cp(14) : cp(18);
-    const int cpB = maskB ? cp(15) : cp(19);
-    const int cpC = maskC ? cp(16) : cp(20);
-    const int cpD = maskD ? cp(17) : cp(21);
-    
-    const int cp22 = cp(22), cp23 = cp(23), cp24 = cp(24), cp25 = cp(25);
-    const int cp26 = cp(26), cp27 = cp(27), cp28 = cp(28), cp29 = cp(29);
-    const int cp30 = cp(30), cp31 = cp(31), cp32 = cp(32), cp33 = cp(33);
-    const int cp34 = cp(34), cp35 = cp(35), cp36 = cp(36), cp37 = cp(37);
-    const int cp38 = cp(38), cp39 = cp(39), cp40 = cp(40), cp41 = cp(41);
-    const int cp42 = cp(42), cp43 = cp(43), cp44 = cp(44), cp45 = cp(45);
-    const int cp46 = cp(46), cp47 = cp(47), cp48 = cp(48), cp49 = cp(49);
+    for (int i = 0; i < 50; ++i)
+        cp_buf[i] = (p[i] ^ mask) - mask;
     
 #endif
+    
+    // volatile : empêche le compilateur de remplacer la relecture par 50 extractions
+    // de registres SIMD (pas assez de registres generaux sur x86, tout deborde en pile)
+    const int* volatile cp_ptr = cp_buf;
+    const int* const cp = cp_ptr;
+    
+    const int cpA = maskA ? cp[14] : cp[18];
+    const int cpB = maskB ? cp[15] : cp[19];
+    const int cpC = maskC ? cp[16] : cp[20];
+    const int cpD = maskD ? cp[17] : cp[21];
     
     
     // -------------------------------------------------------------------------
@@ -389,22 +293,22 @@ inline int acc_score(const int   stage,
         eval  = mob_P[mob_Player];
         eval += mob_O[mob_Opponent];
         
-        eval += diag5[cp0]  + diag5[cp1]  + diag5[cp2]  + diag5[cp3];
-        eval += diag6[cp4]  + diag6[cp5]  + diag6[cp6]  + diag6[cp7];
-        eval += diag7[cp8]  + diag7[cp9]  + diag7[cp10] + diag7[cp11];
-        eval += diag8[cp12] + diag8[cp13];
+        eval += diag5[cp[0]]  + diag5[cp[1]]  + diag5[cp[2]]  + diag5[cp[3]];
+        eval += diag6[cp[4]]  + diag6[cp[5]]  + diag6[cp[6]]  + diag6[cp[7]];
+        eval += diag7[cp[8]]  + diag7[cp[9]]  + diag7[cp[10]] + diag7[cp[11]];
+        eval += diag8[cp[12]] + diag8[cp[13]];
         
         eval += edgeA[cpA] + edgeB[cpB] + edgeC[cpC] + edgeD[cpD];
         
-        eval += edge3[cp22] + edge3[cp23] + edge3[cp24] + edge3[cp25];
-        eval += edge4[cp26] + edge4[cp27] + edge4[cp28] + edge4[cp29]
-        + edge4[cp30] + edge4[cp31] + edge4[cp32] + edge4[cp33];
+        eval += edge3[cp[22]] + edge3[cp[23]] + edge3[cp[24]] + edge3[cp[25]];
+        eval += edge4[cp[26]] + edge4[cp[27]] + edge4[cp[28]] + edge4[cp[29]]
+        + edge4[cp[30]] + edge4[cp[31]] + edge4[cp[32]] + edge4[cp[33]];
         
-        eval += hv2[cp34] + hv2[cp35] + hv2[cp36] + hv2[cp37];
-        eval += hv3[cp38] + hv3[cp39] + hv3[cp40] + hv3[cp41];
-        eval += hv4[cp42] + hv4[cp43] + hv4[cp44] + hv4[cp45];
+        eval += hv2[cp[34]] + hv2[cp[35]] + hv2[cp[36]] + hv2[cp[37]];
+        eval += hv3[cp[38]] + hv3[cp[39]] + hv3[cp[40]] + hv3[cp[41]];
+        eval += hv4[cp[42]] + hv4[cp[43]] + hv4[cp[44]] + hv4[cp[45]];
         
-        eval += corner[cp46] + corner[cp47] + corner[cp48] + corner[cp49];
+        eval += corner[cp[46]] + corner[cp[47]] + corner[cp[48]] + corner[cp[49]];
         
     }
     
@@ -497,21 +401,21 @@ inline int acc_score(const int   stage,
             acc(vMob_P, mob_Player);
             acc(vMob_O, mob_Opponent);
             
-            acc(vDiag5, cp0);  acc(vDiag5, cp1);  acc(vDiag5, cp2);  acc(vDiag5, cp3);
-            acc(vDiag6, cp4);  acc(vDiag6, cp5);  acc(vDiag6, cp6);  acc(vDiag6, cp7);
-            acc(vDiag7, cp8);  acc(vDiag7, cp9);  acc(vDiag7, cp10); acc(vDiag7, cp11);
-            acc(vDiag8, cp12); acc(vDiag8, cp13);
-            acc(vHv2,   cp34); acc(vHv2,   cp35); acc(vHv2,   cp36); acc(vHv2,   cp37);
-            acc(vHv3,   cp38); acc(vHv3,   cp39); acc(vHv3,   cp40); acc(vHv3,   cp41);
-            acc(vHv4,   cp42); acc(vHv4,   cp43); acc(vHv4,   cp44); acc(vHv4,   cp45);
+            acc(vDiag5, cp[0]);  acc(vDiag5, cp[1]);  acc(vDiag5, cp[2]);  acc(vDiag5, cp[3]);
+            acc(vDiag6, cp[4]);  acc(vDiag6, cp[5]);  acc(vDiag6, cp[6]);  acc(vDiag6, cp[7]);
+            acc(vDiag7, cp[8]);  acc(vDiag7, cp[9]);  acc(vDiag7, cp[10]); acc(vDiag7, cp[11]);
+            acc(vDiag8, cp[12]); acc(vDiag8, cp[13]);
+            acc(vHv2,   cp[34]); acc(vHv2,   cp[35]); acc(vHv2,   cp[36]); acc(vHv2,   cp[37]);
+            acc(vHv3,   cp[38]); acc(vHv3,   cp[39]); acc(vHv3,   cp[40]); acc(vHv3,   cp[41]);
+            acc(vHv4,   cp[42]); acc(vHv4,   cp[43]); acc(vHv4,   cp[44]); acc(vHv4,   cp[45]);
             
             acc(vEdgeA,  cpA); acc(vEdgeB,  cpB); acc(vEdgeC,  cpC); acc(vEdgeD,  cpD);
             
-            acc(vEdge3, cp22); acc(vEdge3, cp23); acc(vEdge3, cp24); acc(vEdge3, cp25);
-            acc(vEdge4, cp26); acc(vEdge4, cp27); acc(vEdge4, cp28); acc(vEdge4, cp29);
-            acc(vEdge4, cp30); acc(vEdge4, cp31); acc(vEdge4, cp32); acc(vEdge4, cp33);
+            acc(vEdge3, cp[22]); acc(vEdge3, cp[23]); acc(vEdge3, cp[24]); acc(vEdge3, cp[25]);
+            acc(vEdge4, cp[26]); acc(vEdge4, cp[27]); acc(vEdge4, cp[28]); acc(vEdge4, cp[29]);
+            acc(vEdge4, cp[30]); acc(vEdge4, cp[31]); acc(vEdge4, cp[32]); acc(vEdge4, cp[33]);
             
-            acc(vCorner,cp46); acc(vCorner,cp47); acc(vCorner,cp48); acc(vCorner,cp49);
+            acc(vCorner,cp[46]); acc(vCorner,cp[47]); acc(vCorner,cp[48]); acc(vCorner,cp[49]);
             
             
 #ifdef ARCH_ARM_NEON
