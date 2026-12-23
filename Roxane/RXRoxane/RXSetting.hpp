@@ -29,12 +29,12 @@
     #endif
 
 // 2. Détection des architectures ARM / ARM64
-#elif defined(__aarch64__) || defined(_M_ARM64) || defined(__arm__) || defined(_M_ARM)
+#elif defined(__aarch64__) || defined(_M_ARM64)
     #define ARCH_ARM_NEON
 
 // 3. Cas inconnu
 #else
-    #error "Unsupported architecture (AVX2 or ARM Neon required)."
+    #error "Unsupported architecture (X86-64 AVX2 or ARM 64 bits (aarch64) required)."
 #endif
 
 //logging ON / OFF

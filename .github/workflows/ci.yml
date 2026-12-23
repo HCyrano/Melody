@@ -2,7 +2,7 @@ name: Build Melody (Multiplateforme)
 
 on:
   push:
-    branches: [ "Dev", "Développeur" ]
+    branches: [ "Dev", "Développeur", "new_eval" ]
   pull_request:
     branches: [ "Dev", "Développeur" ]
 
