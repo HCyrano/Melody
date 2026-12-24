@@ -42,7 +42,7 @@
 int RXEngine::EG_alphabeta_parity(const unsigned int threadID, RXBitBoard& board, unsigned long long legal_movesBB, const int alpha, const int beta, const bool passed, const bool use_SC) {
         
 #ifdef USE_STABILITY
-    if (use_SC && !passed && beta >= stability_threshold[board.n_empty]) {
+    if (use_SC && !passed && beta >= stability_threshold[board.n_empty] && 64 - 2*std::popcount(board.discs[board.player^1]) <= alpha) {
         
         int stability_bound = 64- 2 * board.get_stability(board.player^1);
         if ( stability_bound <= alpha )
@@ -91,7 +91,7 @@ int RXEngine::EG_alphabeta_parity(const unsigned int threadID, RXBitBoard& board
                 
 #ifdef USE_ENHANCED_STABLILITY
                                         
-                if ((lower <= -stability_threshold[4]) || (lower <= 0 && ((60 - 2*std::popcount(next_P)) >= (lower + 6)))){
+                if (lower <= 0 && 2*std::popcount(next_O) - 64 >= upper){
                     int stability_bound = 2 * RXBitBoard::get_stability(next_O, next_P) - 64;
                     if ( stability_bound >= upper ) {
 //                        LocalTT::store(ltt.entry, hash_code, board, stability_bound, alpha, upper);
@@ -121,7 +121,7 @@ int RXEngine::EG_alphabeta_parity(const unsigned int threadID, RXBitBoard& board
 #ifdef USE_ENHANCED_STABLILITY
                     
                     
-                    if ((lower <= -stability_threshold[4]) || (lower <= 0 && ((60 - 2*std::popcount(next_P)) >= (lower + 6)))){
+                    if (lower <= 0 && 2*std::popcount(next_O) - 64 >= upper){
                         score = 2 * RXBitBoard::get_stability(next_O, next_P) - 64;
                         if ( score >= upper ) {
 //                            LocalTT::store(ltt.entry, hash_code, board, score, alpha, upper);
@@ -311,7 +311,7 @@ int RXEngine::EG_alphabeta_parity(const unsigned int threadID, RXBitBoard& board
 int RXEngine::EG_alphabeta_LTT(const unsigned int threadID, RXBitBoard& board, unsigned long long legal_movesBB, const int alpha, const int beta, const bool passed, const bool use_SC) {
 
 #ifdef USE_STABILITY
-    if (use_SC && !passed && beta >= stability_threshold[board.n_empty] ) {
+    if (use_SC && !passed && beta >= stability_threshold[board.n_empty] && 64 - 2*std::popcount(board.discs[board.player^1]) <= alpha) {
         
         int stability_bound = 64- 2 * board.get_stability(board.player^1);
         if ( stability_bound <= alpha )
@@ -381,7 +381,7 @@ int RXEngine::EG_alphabeta_LTT(const unsigned int threadID, RXBitBoard& board, u
                 ++board.n_nodes;
                 
 #ifdef USE_ENHANCED_STABLILITY
-                if (lower <= -stability_threshold[etc_depth]) {
+                if (lower <= -stability_threshold[etc_depth] && 2*std::popcount(next_O) - 64 >= upper) {
                     int stability_bound = 2 * RXBitBoard::get_stability(next_O, next_P) - 64;
                     if ( stability_bound >= upper ) {
                         //                        LocalTT::store(ltt.entry, hash_code, board, stability_bound, alpha, upper);
@@ -504,7 +504,7 @@ int RXEngine::EG_PVS_ETC_LTT(const unsigned int threadID, RXBitBoard& board, uns
      */
     
     
-    if (use_SC && !passed && beta >= stability_threshold[board.n_empty] ) {
+    if (use_SC && !passed && beta >= stability_threshold[board.n_empty] && 64 - 2*std::popcount(board.discs[board.player^1]) <= alpha) {
         
         int stability_bound = 64- 2 * board.get_stability(board.player^1);
         if ( stability_bound <= alpha )
@@ -572,7 +572,7 @@ int RXEngine::EG_PVS_ETC_LTT(const unsigned int threadID, RXBitBoard& board, uns
                 
                 
 #ifdef USE_ENHANCED_STABLILITY
-                if (lower <= -stability_threshold[etc_depth]) {
+                if (lower <= -stability_threshold[etc_depth] && 2*std::popcount(next_O) - 64 >= upper) {
                     int stability_bound = 2 * RXBitBoard::get_stability(next_O, next_P) - 64;
                     if ( stability_bound >= upper ) {
                         //                        LocalTT::store(ltt.entry, hash_code, board, stability_bound, alpha, upper);
@@ -755,7 +755,7 @@ int RXEngine::EG_PVS_ETC_mobility(const unsigned int threadID, RXBitBoard& board
 {
     
     if (board.n_empty < EG_MEDIUM_HI_TO_LOW)
-        return EG_PVS_ETC_LTT(threadID, board, legal_movesBB, alpha, beta, passed, true);
+        return EG_PVS_ETC_LTT(threadID, board, legal_movesBB, alpha, beta, passed, false);
 
      
     if(abort.load(std::memory_order_relaxed) || thread_should_stop(threadID))
@@ -801,7 +801,7 @@ int RXEngine::EG_PVS_ETC_mobility(const unsigned int threadID, RXBitBoard& board
          &
          score_max<=stability_bound < beta  ==> adjustment search window
          */
-        if ( upper >= stability_threshold[board.n_empty] ) {
+        if ( upper >= stability_threshold[board.n_empty] && 64 - 2*std::popcount(board.discs[board.player^1]) < upper) {
             
             int stability_bound = 64- 2 * board.get_stability(board.player^1);
             if ( stability_bound <= lower )
@@ -854,7 +854,7 @@ int RXEngine::EG_PVS_ETC_mobility(const unsigned int threadID, RXBitBoard& board
 
             
 #ifdef USE_ENHANCED_STABLILITY
-            if (lower <= -stability_threshold[etc_depth]) {
+            if (lower <= -stability_threshold[etc_depth] && 2*std::popcount(next_O) - 64 >= upper) {
                 int stability_bound = 2 * RXBitBoard::get_stability(next_O, next_P) - 64;
                 if ( stability_bound >= upper ) {
 //                    hTable->update(hash_code, board, type_hashtable, NO_SELECT, DEPTH_BOOSTER+board.n_empty, alpha, upper, stability_bound, bestmove);
@@ -911,7 +911,7 @@ int RXEngine::EG_PVS_ETC_mobility(const unsigned int threadID, RXBitBoard& board
                 
 
 #ifdef USE_ENHANCED_STABLILITY
-                if (lower <= -stability_threshold[etc_depth]) {
+                if (lower <= -stability_threshold[etc_depth] && 2*std::popcount(next_O) - 64 >= upper) {
                     int stability_bound = 2 * RXBitBoard::get_stability(next_O, next_P) - 64;
                     if ( stability_bound >= upper ) {
 //                        hTable->update(hash_code, board, type_hashtable, NO_SELECT, DEPTH_BOOSTER+board.n_empty, alpha, upper, stability_bound, pos);
