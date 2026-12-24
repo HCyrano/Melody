@@ -704,7 +704,7 @@ int RXEngine::MG_PVS_deep(const unsigned int threadID, RXBBPatterns& sBoard, con
                                     } else  {
                                         //PASS
                                         sBoard.board.do_pass();
-                                        iter->score -= sBoard.get_score<WITHOUT_FM>();
+                                        bestscore1 -= sBoard.get_score<WITHOUT_FM>();
                                         sBoard.board.do_pass();
                                         
                                     }

@@ -46,6 +46,9 @@
     #define SIZE_EVALCACHE 14
 #endif
 
+#define USE_SIMD_PATTERNS
+//#define CHECK_SIMD_PATTERNS   // contrôle : très lent, jamais pendant un bench
+
 //Matchs avec / sans alpha_cut 91/157/49 [297]
 //#define USE_PROBCUT_ALPHA
 

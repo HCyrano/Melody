@@ -7490,3 +7490,76 @@ RXBBPatterns::type_update_patterns const RXBBPatterns::update_patterns[][2] = {
 #undef func
 };
 
+alignas(64) int RXBBPatterns::PATT_W[64][56];
+
+void RXBBPatterns::init_patt_w() {
+    RXBBPatterns tmp;
+    for (int sq = 0; sq < 64; ++sq) {
+        tmp.pattern->clear();
+        tmp.set_WHITE(sq);
+        for (unsigned int i = 0; i < RXPattern::N_PATTERNS; ++i)
+            PATT_W[sq][i] = tmp.pattern->patt[i];
+    }
+}
+
+void RXBBPatterns::patterns_update_simd(RXMove& move) const {
+
+    const int* const w   = PATT_W[move.position];
+    const int* const in  = pattern->patt;
+    int* const       out = move.pattern->patt;
+    const int sign = (board.player == BLACK) ? -1 : 0;
+
+#ifdef ARCH_ARM_NEON
+
+    int32x4_t s[13];
+    #pragma clang loop unroll(full)
+    for (int k = 0; k < 13; ++k) s[k] = vdupq_n_s32(0);
+
+    for (unsigned long long f = move.flipped; f; f &= f - 1) {
+        const int* const e = PATT_W[std::countr_zero(f)];
+        #pragma clang loop unroll(full)
+        for (int k = 0; k < 13; ++k) s[k] = vaddq_s32(s[k], vld1q_s32(e + 4*k));
+    }
+
+    const int32x4_t m = vdupq_n_s32(sign);
+    #pragma clang loop unroll(full)
+    for (int k = 0; k < 13; ++k) {
+        int32x4_t d = vaddq_s32(vld1q_s32(w + 4*k), vshlq_n_s32(s[k], 1));  // pose + 2 × retournés
+        d = vsubq_s32(veorq_s32(d, m), m);                                  // signe : BLACK = -WHITE
+        vst1q_s32(out + 4*k, vaddq_s32(vld1q_s32(in + 4*k), d));
+    }
+
+#elifdef ARCH_X86_AVX2
+
+    __m256i s[7];
+    #pragma clang loop unroll(full)
+    for (int k = 0; k < 7; ++k) s[k] = _mm256_setzero_si256();
+
+    for (unsigned long long f = move.flipped; f; f &= f - 1) {
+        const int* const e = PATT_W[std::countr_zero(f)];
+        #pragma clang loop unroll(full)
+        for (int k = 0; k < 7; ++k)
+            s[k] = _mm256_add_epi32(s[k], _mm256_load_si256((const __m256i*)(e + 8*k)));
+    }
+
+    const __m256i m = _mm256_set1_epi32(sign);
+    #pragma clang loop unroll(full)
+    for (int k = 0; k < 7; ++k) {
+        __m256i d = _mm256_add_epi32(_mm256_load_si256((const __m256i*)(w + 8*k)), _mm256_slli_epi32(s[k], 1));
+        d = _mm256_sub_epi32(_mm256_xor_si256(d, m), m);
+        _mm256_storeu_si256((__m256i*)(out + 8*k),
+            _mm256_add_epi32(_mm256_loadu_si256((const __m256i*)(in + 8*k)), d));
+    }
+
+#else
+
+    for (unsigned int i = 0; i < RXPattern::N_PATTERNS; ++i) {
+        int d = w[i];
+        for (unsigned long long f = move.flipped; f; f &= f - 1)
+            d += 2 * PATT_W[std::countr_zero(f)][i];
+        out[i] = in[i] + ((d ^ sign) - sign);
+    }
+
+#endif
+}
+

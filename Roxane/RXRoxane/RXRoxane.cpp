@@ -64,6 +64,7 @@ RXRoxane::RXRoxane(int size_hashtable, int max_thread): GGSClient(nullptr) {
     RXBitBoard::static_init();
     
  	RXEvaluation::load();
+    RXBBPatterns::init_patt_w();
 	
 }
 

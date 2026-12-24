@@ -21,6 +21,8 @@
 #include <algorithm> //std::min
 #include <atomic>
 #include <cstdint>
+#include <cstdio>
+#include <cstdlib>
 
 #include "RXTools.hpp"
 #include "RXConstantes.hpp"
@@ -66,6 +68,9 @@ class RXBBPatterns {
     
     static type_update_patterns const update_patterns[][2];
     
+    alignas(64) static int PATT_W[64][56];     // poids de set_WHITE, par case
+    void patterns_update_simd(RXMove& move) const;
+    
 
     public :
 
@@ -83,6 +88,8 @@ class RXBBPatterns {
     RXBBPatterns& operator=(const RXBBPatterns& src);
     
     ~RXBBPatterns();
+    
+    static void init_patt_w();
     
     void build(const std::string& init);
     
@@ -149,8 +156,22 @@ RX_ALWAYS_INLINE RXBBPatterns& RXBBPatterns::operator=(const RXBBPatterns& src) 
 }
 
 RX_ALWAYS_INLINE void RXBBPatterns::patterns_update(RXMove& move) const {
+#if defined(CHECK_SIMD_PATTERNS)
     (this->*RXBBPatterns::update_patterns[move.position][board.player])(move);
+    const RXPattern ref = *move.pattern;
+    patterns_update_simd(move);
+    for (unsigned int i = 0; i < RXPattern::N_PATTERNS; ++i)
+        if (ref.patt[i] != move.pattern->patt[i]) {
+            std::fprintf(stderr, "PATTERN %u : case %d joueur %d\n", i, int(move.position), int(board.player));
+            std::abort();
+        }
+#elif defined(USE_SIMD_PATTERNS)
+    patterns_update_simd(move);
+#else
+    (this->*RXBBPatterns::update_patterns[move.position][board.player])(move);
+#endif
 }
+
 
 RX_ALWAYS_INLINE void RXBBPatterns::do_move(RXMove& move) {
     board.do_move(move);
