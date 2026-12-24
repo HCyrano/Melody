@@ -68,10 +68,10 @@ inline int RXBitBoard::get_stability(const unsigned long long discs_player, cons
 
 inline unsigned long long RXBitBoard::get_legal_moves(const unsigned long long P, const unsigned long long O) {
     
-    constexpr int64x2_t S_H  = { -1,  1}, S2_H  = { -2,  2}, S4_H  = { -4,  4};
-    constexpr int64x2_t S_V  = { -8,  8}, S2_V  = {-16, 16}, S4_V  = {-32, 32};
-    constexpr int64x2_t S_D7 = { -7,  7}, S2_D7 = {-14, 14}, S4_D7 = {-28, 28};
-    constexpr int64x2_t S_D9 = { -9,  9}, S2_D9 = {-18, 18}, S4_D9 = {-36, 36};
+    constexpr int64x2_t S_H  = { -1,  1}, S2_H  = { -2,  2};
+    constexpr int64x2_t S_V  = { -8,  8}, S2_V  = {-16, 16};
+    constexpr int64x2_t S_D7 = { -7,  7}, S2_D7 = {-14, 14};
+    constexpr int64x2_t S_D9 = { -9,  9}, S2_D9 = {-18, 18};
     
     const uint64x2_t PP = vdupq_n_u64(P);
     const uint64x2_t OO = vdupq_n_u64(O);
@@ -92,12 +92,7 @@ inline unsigned long long RXBitBoard::get_legal_moves(const unsigned long long P
     const uint64x2_t aV  = vandq_u64(OO, vshlq_u64(OO, S_V));
     const uint64x2_t aD7 = vandq_u64(OO_inner, vshlq_u64(OO_inner, S_D7));
     const uint64x2_t aD9 = vandq_u64(OO_inner, vshlq_u64(OO_inner, S_D9));
-    
-    const uint64x2_t a2H  = vandq_u64(aH,  vshlq_u64(aH,  S2_H));
-    const uint64x2_t a2V  = vandq_u64(aV,  vshlq_u64(aV,  S2_V));
-    const uint64x2_t a2D7 = vandq_u64(aD7, vshlq_u64(aD7, S2_D7));
-    const uint64x2_t a2D9 = vandq_u64(aD9, vshlq_u64(aD9, S2_D9));
-    
+        
     kogge_stone_step(fH,  S_H,  OO_inner);
     kogge_stone_step(fV,  S_V,  OO);
     kogge_stone_step(fD7, S_D7, OO_inner);
@@ -108,11 +103,11 @@ inline unsigned long long RXBitBoard::get_legal_moves(const unsigned long long P
     kogge_stone_step(fD7, S2_D7, aD7);
     kogge_stone_step(fD9, S2_D9, aD9);
     
-    kogge_stone_step(fH,  S4_H,  a2H);
-    kogge_stone_step(fV,  S4_V,  a2V);
-    kogge_stone_step(fD7, S4_D7, a2D7);
-    kogge_stone_step(fD9, S4_D9, a2D9);
-    
+    kogge_stone_step(fH,  S2_H,  aH);
+    kogge_stone_step(fV,  S2_V,  aV);
+    kogge_stone_step(fD7, S2_D7, aD7);
+    kogge_stone_step(fD9, S2_D9, aD9);
+
     const uint64x2_t legals = vorrq_u64(
                                         vorrq_u64(vshlq_u64(fH, S_H), vshlq_u64(fV, S_V)),
                                         vorrq_u64(vshlq_u64(fD7, S_D7), vshlq_u64(fD9, S_D9))
@@ -131,12 +126,11 @@ template<int S>
 static RX_ALWAYS_INLINE uint64x2_t ks_pos(uint64x2_t P, uint64x2_t mask)
 {
     const uint64x2_t a  = vandq_u64(mask, vshlq_n_u64(mask, S));
-    const uint64x2_t a2 = vandq_u64(a,    vshlq_n_u64(a,    S * 2));
 
     uint64x2_t f = vandq_u64(vshlq_n_u64(P, S), mask);
     f = vorrq_u64(f, vandq_u64(vshlq_n_u64(f, S),     mask));
     f = vorrq_u64(f, vandq_u64(vshlq_n_u64(f, S * 2), a));
-    f = vorrq_u64(f, vandq_u64(vshlq_n_u64(f, S * 4), a2));
+    f = vorrq_u64(f, vandq_u64(vshlq_n_u64(f, S * 2), a));
     return vshlq_n_u64(f, S);
 }
 
@@ -147,12 +141,11 @@ template<int S>
 static RX_ALWAYS_INLINE uint64x2_t ks_neg(uint64x2_t P, uint64x2_t mask)
 {
     const uint64x2_t a  = vandq_u64(mask, vshrq_n_u64(mask, S));
-    const uint64x2_t a2 = vandq_u64(a,    vshrq_n_u64(a,    S * 2));
 
     uint64x2_t f = vandq_u64(vshrq_n_u64(P, S), mask);
     f = vorrq_u64(f, vandq_u64(vshrq_n_u64(f, S),     mask));
     f = vorrq_u64(f, vandq_u64(vshrq_n_u64(f, S * 2), a));
-    f = vorrq_u64(f, vandq_u64(vshrq_n_u64(f, S * 4), a2));
+    f = vorrq_u64(f, vandq_u64(vshrq_n_u64(f, S * 2), a));
     return vshrq_n_u64(f, S);
 }
 
