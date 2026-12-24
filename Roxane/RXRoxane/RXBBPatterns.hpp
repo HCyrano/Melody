@@ -105,6 +105,8 @@ class RXBBPatterns {
     int get_score() const;
     template <const bool UseFM = true>
     int get_score(const RXMove& move) const;
+    template <const bool UseFM = true>
+    int get_score_leaf(RXMove& move) const;
         
     /* DEBUG */
     friend std::ostream& operator<<(std::ostream& os, RXBBPatterns& sBoard);
@@ -559,6 +561,41 @@ inline int RXBBPatterns::get_score(const RXMove& move) const
                             RXEvaluation::eval_w[stage],
                             P, O);
     
+}
+
+// -----------------------------------------------------------------------------
+//  get_score_leaf(RXMove&) — dernier pli : patterns calculés seulement si besoin
+//  ATTENTION : move.pattern n'est pas à jour si le score vient du cache.
+//  Ne jamais faire do_move(move) après cet appel.
+// -----------------------------------------------------------------------------
+template <const bool UseFM>
+RX_ALWAYS_INLINE int RXBBPatterns::get_score_leaf(RXMove& move) const
+{
+#ifdef USE_EVALCACHE
+    if constexpr (UseFM) {
+
+        if (eval_cache) {
+
+            const unsigned long long P = board.discs[board.player ^ 1] ^ move.flipped;
+            const unsigned long long O = (board.discs[board.player] ^ move.flipped) | move.square;
+
+            return eval_cache->get_or_insert_with(
+                RXBitBoard::hashcode(P, O),
+                [&]() {
+                    patterns_update(move);          // seulement si absent du cache
+                    return acc_score<UseFM>(61 - board.n_empty,
+                                            2 * board.player - 1,
+                                            move.pattern->patt,
+                                            RXEvaluation::eval_w[61 - board.n_empty],
+                                            P, O);
+                });
+        }
+    }
+#endif
+
+    // Sans cache ou sans FM : comme avant
+    patterns_update(move);
+    return get_score<UseFM>(move);
 }
 
 

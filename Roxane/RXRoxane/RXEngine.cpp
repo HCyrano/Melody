@@ -332,10 +332,9 @@ int RXEngine::probcut(const unsigned int threadID, RXBBPatterns& sBoard, const i
                             legal_movesBB ^= bit;
                             
                             board.generate_flips(pos, lastMove);
-                            sBoard.patterns_update(lastMove);
                             ++board.n_nodes;
                             
-                            int score= -sBoard.get_score(lastMove);
+                            int score= -sBoard.get_score_leaf(lastMove);
                             if (score>bestscore_1)
                                 bestscore_1 = score;
                             
@@ -407,10 +406,9 @@ int RXEngine::probcut(const unsigned int threadID, RXBBPatterns& sBoard, const i
                                 legal_movesBB ^= bit;
                                 
                                 board.generate_flips(pos, lastMove);
-                                sBoard.patterns_update(lastMove);
                                 ++board.n_nodes;
                                 
-                                int score= -sBoard.get_score(lastMove);
+                                int score= -sBoard.get_score_leaf(lastMove);
                                 if (score> bestscore_1) {
                                     bestscore_1 = score;
                                 }
@@ -484,11 +482,10 @@ int RXEngine::probcut(const unsigned int threadID, RXBBPatterns& sBoard, const i
                                 legal_movesBB ^= bit;
                                 
                                 board.generate_flips(pos, lastMove);
-                                sBoard.patterns_update(lastMove);
                                 ++board.n_nodes;
                                 
                                 
-                                int score= -sBoard.get_score(lastMove);
+                                int score= -sBoard.get_score_leaf(lastMove);
                                 if (score>bestscore_1) {
                                     bestscore_1 = score;
                                 }
@@ -648,10 +645,9 @@ int RXEngine::PVS_last_ply(const unsigned int threadID, RXBBPatterns& sBoard, co
                                     legal_movesBB &= legal_movesBB - 1;              // retire ce bit
 
                                     board.generate_flips(pos, lastMove);
-                                    sBoard.patterns_update(lastMove);
                                     ++board.n_nodes;
 
-                                    int score = -sBoard.get_score<WITHOUT_FM>(lastMove);
+                                    int score = -sBoard.get_score_leaf<WITHOUT_FM>(lastMove);
                                     if (score > bestscore1) {
                                         bestscore1 = score;
                                     }
@@ -883,10 +879,9 @@ int RXEngine::alphabeta_last_two_ply(const unsigned int threadID, RXBBPatterns& 
                 if (legal_movesBB_1 & bit_1) {
                     legal_movesBB_1 ^= bit_1;
                     board.generate_flips(pos_1, lastMove);
-                    sBoard.patterns_update(lastMove);
                     ++board.n_nodes;
 
-                    int score = -sBoard.get_score<UseFM>(lastMove);
+                    int score = -sBoard.get_score_leaf<UseFM>(lastMove);
                     if (score > bestscore_1)
                         bestscore_1 = score;
                 }

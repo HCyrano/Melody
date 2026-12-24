@@ -953,9 +953,8 @@ int RXEngine::MG_PVS_shallow(const unsigned int threadID, RXBBPatterns& sBoard, 
                     legal_movesBB ^= bit;
                     
                     board.generate_flips(pos, move);
-                    sBoard.patterns_update(move);
                     ++board.n_nodes;
-                    int score= -sBoard.get_score(move);
+                    int score= -sBoard.get_score_leaf(move);
                     
                     if (score>bestscore) {
                         bestscore = score;
