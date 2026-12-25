@@ -199,14 +199,14 @@ void RXBBPatterns::patterns_update_simd(RXMove& move) const {
     
     // accumulateur a 0
     int32x4_t s[13];
-    #pragma clang loop unroll(full)
+    RX_UNROLL_FULL
     for (int k = 0; k < 13; ++k) s[k] = vdupq_n_s32(0);
 
     // ── 2. s = Σ poids des pions retournés ───────────────────────────────────
     // un tour par pion : countr_zero donne sa case, f &= f - 1 le retire
     for (unsigned long long f = move.flipped; f; f &= f - 1) {
         const int* const e = PATT_W[std::countr_zero(f)];
-        #pragma clang loop unroll(full)
+        RX_UNROLL_FULL
         for (int k = 0; k < 13; ++k) s[k] = vaddq_s32(s[k], vld1q_s32(e + 4*k));
     }
 
@@ -216,7 +216,7 @@ void RXBBPatterns::patterns_update_simd(RXMove& move) const {
     //                m = -1 (BLACK) => -d, sans branchement
     // out = in + d : le pattern du parent reste intact, undo = simple pointeur
     const int32x4_t m = vdupq_n_s32(sign);
-    #pragma clang loop unroll(full)
+    RX_UNROLL_FULL
     for (int k = 0; k < 13; ++k) {
         int32x4_t d = vaddq_s32(vld1q_s32(w + 4*k), vshlq_n_s32(s[k], 1));
         d = vsubq_s32(veorq_s32(d, m), m);
@@ -226,18 +226,18 @@ void RXBBPatterns::patterns_update_simd(RXMove& move) const {
 #elifdef ARCH_X86_AVX2
 
     __m256i s[7];
-    #pragma clang loop unroll(full)
+    RX_UNROLL_FULL
     for (int k = 0; k < 7; ++k) s[k] = _mm256_setzero_si256();
 
     for (unsigned long long f = move.flipped; f; f &= f - 1) {
         const int* const e = PATT_W[std::countr_zero(f)];
-        #pragma clang loop unroll(full)
+        RX_UNROLL_FULL
         for (int k = 0; k < 7; ++k)
             s[k] = _mm256_add_epi32(s[k], _mm256_load_si256((const __m256i*)(e + 8*k)));
     }
 
     const __m256i m = _mm256_set1_epi32(sign);
-    #pragma clang loop unroll(full)
+    RX_UNROLL_FULL
     for (int k = 0; k < 7; ++k) {
         __m256i d = _mm256_add_epi32(_mm256_load_si256((const __m256i*)(w + 8*k)), _mm256_slli_epi32(s[k], 1));
         d = _mm256_sub_epi32(_mm256_xor_si256(d, m), m);

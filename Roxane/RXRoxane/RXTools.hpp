@@ -34,6 +34,7 @@
     #include <intrin.h>
     #define RX_ALWAYS_INLINE __forceinline
     #define RX_LAMBDA_INLINE [[msvc::forceinline]]
+#define RX_UNROLL_FULL
     #if defined(_M_ARM64)
         #define RX_PREFETCH(addr) __prefetch(addr)
     #else
@@ -44,10 +45,12 @@
     #define RX_ALWAYS_INLINE __attribute__((always_inline)) inline
     #define RX_LAMBDA_INLINE [[clang::always_inline]]
     #define RX_PREFETCH(addr) __builtin_prefetch(addr, 0, 3)
+    #define RX_UNROLL_FULL _Pragma("clang loop unroll(full)")
 #else
     #define RX_ALWAYS_INLINE __attribute__((always_inline)) inline
     #define RX_LAMBDA_INLINE [[gnu::always_inline]]
     #define RX_PREFETCH(addr) __builtin_prefetch(addr, 0, 3)
+    #define RX_UNROLL_FULL _Pragma("GCC unroll 16")
 #endif
 
 #define RX_RESTRICT __restrict
