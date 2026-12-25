@@ -225,7 +225,7 @@ void RXBBPatterns::patterns_update_simd(RXMove& move) const {
 
 #elifdef ARCH_X86_AVX2
 
-    _m256i s[7];
+    __m256i s[7];
     #pragma clang loop unroll(full)
     for (int k = 0; k < 7; ++k) s[k] = _mm256_setzero_si256();
 
@@ -233,16 +233,16 @@ void RXBBPatterns::patterns_update_simd(RXMove& move) const {
         const int* const e = PATT_W[std::countr_zero(f)];
         #pragma clang loop unroll(full)
         for (int k = 0; k < 7; ++k)
-            s[k] = _mm256_add_epi32(s[k], _mm256_load_si256((const _m256i*)(e + 8*k)));
+            s[k] = _mm256_add_epi32(s[k], _mm256_load_si256((const __m256i*)(e + 8*k)));
     }
 
-    const _m256i m = _mm256_set1_epi32(sign);
+    const __m256i m = _mm256_set1_epi32(sign);
     #pragma clang loop unroll(full)
     for (int k = 0; k < 7; ++k) {
-        _m256i d = _mm256_add_epi32(_mm256_load_si256((const _m256i*)(w + 8*k)), _mm256_slli_epi32(s[k], 1));
+        __m256i d = _mm256_add_epi32(_mm256_load_si256((const __m256i*)(w + 8*k)), _mm256_slli_epi32(s[k], 1));
         d = _mm256_sub_epi32(_mm256_xor_si256(d, m), m);
-        _mm256_storeu_si256((_m256i*)(out + 8*k),
-            _mm256_add_epi32(_mm256_loadu_si256((const _m256i*)(in + 8*k)), d));
+        _mm256_storeu_si256((__m256i*)(out + 8*k),
+            _mm256_add_epi32(_mm256_loadu_si256((const __m256i*)(in + 8*k)), d));
     }
 
 #endif
