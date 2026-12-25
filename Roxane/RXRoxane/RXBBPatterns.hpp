@@ -45,17 +45,13 @@
 
 class RXBBPatterns {
     
-    void set_BLACK(const int pos);
-    void set_WHITE(const int pos);
+    void set_disc(const int pos, const int color);
     
-    // move functions
-    typedef void (RXBBPatterns::*type_update_patterns)(RXMove& move) const;
     
     void patterns_check(const RXMove& move) const;
         
-    alignas(64) static int PATT_W[64][56];     // poids de set_WHITE, par case
+    alignas(64) static int PATT_W[64][56];     // poids de chaque case (signe WHITE)
     void patterns_update_simd(RXMove& move) const;
-
 
     public :
 
@@ -80,10 +76,6 @@ class RXBBPatterns {
     
     void do_move(RXMove& move);
     void undo_move(const RXMove& move);
-    
-    
-    
-    
     inline void patterns_update(RXMove& move) const;
 
     

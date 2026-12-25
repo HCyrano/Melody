@@ -34,11 +34,10 @@ std::ostream& operator<<(std::ostream& os, RXBBPatterns& sBoard) {
 
 RXBBPatterns::RXBBPatterns(): pattern(new RXPattern()) {
     
-    pattern->set_WHITE_D4();
-    pattern->set_BLACK_E4();
-    pattern->set_BLACK_D5();
-    pattern->set_WHITE_E5();
-    
+    set_disc(D4, WHITE);
+    set_disc(E4, BLACK);
+    set_disc(D5, BLACK);
+    set_disc(E5, WHITE);
 }
 
 RXBBPatterns::RXBBPatterns(const RXBBPatterns& src) : board(src.board), pattern(new RXPattern()) {
@@ -60,11 +59,10 @@ void RXBBPatterns::reset() {
     
     pattern->clear();
     
-    pattern->set_WHITE_D4();
-    pattern->set_BLACK_E4();
-    pattern->set_BLACK_D5();
-    pattern->set_WHITE_E5();
-    
+    set_disc(D4, WHITE);
+    set_disc(E4, BLACK);
+    set_disc(D5, BLACK);
+    set_disc(E5, WHITE);
 }
 
 void RXBBPatterns::build(const std::string& init) {
@@ -78,157 +76,84 @@ void RXBBPatterns::build(const std::string& init) {
         unsigned long long pos = 0x1ULL<<square;
         
         if(board.discs[BLACK] & pos)
-            set_BLACK(square);
+            set_disc(square, BLACK);
         else if(board.discs[WHITE] & pos)
-            set_WHITE(square);
+            set_disc(square, WHITE);
     }
 }
 
 
-void RXBBPatterns::set_BLACK(const int pos) {
+void RXBBPatterns::set_disc(const int pos, const int color) {
     
     RXPattern& p = *pattern;
+    const int s = (color == WHITE) ? 1 : -1;
     
     switch(pos) {
             
-        case A1: p.set_BLACK_A1(); break;
-        case B1: p.set_BLACK_B1(); break;
-        case C1: p.set_BLACK_C1(); break;
-        case D1: p.set_BLACK_D1(); break;
-        case E1: p.set_BLACK_E1(); break;
-        case F1: p.set_BLACK_F1(); break;
-        case G1: p.set_BLACK_G1(); break;
-        case H1: p.set_BLACK_H1(); break;
-        case A2: p.set_BLACK_A2(); break;
-        case B2: p.set_BLACK_B2(); break;
-        case C2: p.set_BLACK_C2(); break;
-        case D2: p.set_BLACK_D2(); break;
-        case E2: p.set_BLACK_E2(); break;
-        case F2: p.set_BLACK_F2(); break;
-        case G2: p.set_BLACK_G2(); break;
-        case H2: p.set_BLACK_H2(); break;
-        case A3: p.set_BLACK_A3(); break;
-        case B3: p.set_BLACK_B3(); break;
-        case C3: p.set_BLACK_C3(); break;
-        case D3: p.set_BLACK_D3(); break;
-        case E3: p.set_BLACK_E3(); break;
-        case F3: p.set_BLACK_F3(); break;
-        case G3: p.set_BLACK_G3(); break;
-        case H3: p.set_BLACK_H3(); break;
-        case A4: p.set_BLACK_A4(); break;
-        case B4: p.set_BLACK_B4(); break;
-        case C4: p.set_BLACK_C4(); break;
-        case D4: p.set_BLACK_D4(); break;
-        case E4: p.set_BLACK_E4(); break;
-        case F4: p.set_BLACK_F4(); break;
-        case G4: p.set_BLACK_G4(); break;
-        case H4: p.set_BLACK_H4(); break;
-        case A5: p.set_BLACK_A5(); break;
-        case B5: p.set_BLACK_B5(); break;
-        case C5: p.set_BLACK_C5(); break;
-        case D5: p.set_BLACK_D5(); break;
-        case E5: p.set_BLACK_E5(); break;
-        case F5: p.set_BLACK_F5(); break;
-        case G5: p.set_BLACK_G5(); break;
-        case H5: p.set_BLACK_H5(); break;
-        case A6: p.set_BLACK_A6(); break;
-        case B6: p.set_BLACK_B6(); break;
-        case C6: p.set_BLACK_C6(); break;
-        case D6: p.set_BLACK_D6(); break;
-        case E6: p.set_BLACK_E6(); break;
-        case F6: p.set_BLACK_F6(); break;
-        case G6: p.set_BLACK_G6(); break;
-        case H6: p.set_BLACK_H6(); break;
-        case A7: p.set_BLACK_A7(); break;
-        case B7: p.set_BLACK_B7(); break;
-        case C7: p.set_BLACK_C7(); break;
-        case D7: p.set_BLACK_D7(); break;
-        case E7: p.set_BLACK_E7(); break;
-        case F7: p.set_BLACK_F7(); break;
-        case G7: p.set_BLACK_G7(); break;
-        case H7: p.set_BLACK_H7(); break;
-        case A8: p.set_BLACK_A8(); break;
-        case B8: p.set_BLACK_B8(); break;
-        case C8: p.set_BLACK_C8(); break;
-        case D8: p.set_BLACK_D8(); break;
-        case E8: p.set_BLACK_E8(); break;
-        case F8: p.set_BLACK_F8(); break;
-        case G8: p.set_BLACK_G8(); break;
-        case H8: p.set_BLACK_H8(); break;
-            
-    }
-}
-
-void RXBBPatterns::set_WHITE(const int pos) {
-    
-    RXPattern& p = *pattern;
-    
-    switch(pos) {
-            
-        case A1: p.set_WHITE_A1(); break;
-        case B1: p.set_WHITE_B1(); break;
-        case C1: p.set_WHITE_C1(); break;
-        case D1: p.set_WHITE_D1(); break;
-        case E1: p.set_WHITE_E1(); break;
-        case F1: p.set_WHITE_F1(); break;
-        case G1: p.set_WHITE_G1(); break;
-        case H1: p.set_WHITE_H1(); break;
-        case A2: p.set_WHITE_A2(); break;
-        case B2: p.set_WHITE_B2(); break;
-        case C2: p.set_WHITE_C2(); break;
-        case D2: p.set_WHITE_D2(); break;
-        case E2: p.set_WHITE_E2(); break;
-        case F2: p.set_WHITE_F2(); break;
-        case G2: p.set_WHITE_G2(); break;
-        case H2: p.set_WHITE_H2(); break;
-        case A3: p.set_WHITE_A3(); break;
-        case B3: p.set_WHITE_B3(); break;
-        case C3: p.set_WHITE_C3(); break;
-        case D3: p.set_WHITE_D3(); break;
-        case E3: p.set_WHITE_E3(); break;
-        case F3: p.set_WHITE_F3(); break;
-        case G3: p.set_WHITE_G3(); break;
-        case H3: p.set_WHITE_H3(); break;
-        case A4: p.set_WHITE_A4(); break;
-        case B4: p.set_WHITE_B4(); break;
-        case C4: p.set_WHITE_C4(); break;
-        case D4: p.set_WHITE_D4(); break;
-        case E4: p.set_WHITE_E4(); break;
-        case F4: p.set_WHITE_F4(); break;
-        case G4: p.set_WHITE_G4(); break;
-        case H4: p.set_WHITE_H4(); break;
-        case A5: p.set_WHITE_A5(); break;
-        case B5: p.set_WHITE_B5(); break;
-        case C5: p.set_WHITE_C5(); break;
-        case D5: p.set_WHITE_D5(); break;
-        case E5: p.set_WHITE_E5(); break;
-        case F5: p.set_WHITE_F5(); break;
-        case G5: p.set_WHITE_G5(); break;
-        case H5: p.set_WHITE_H5(); break;
-        case A6: p.set_WHITE_A6(); break;
-        case B6: p.set_WHITE_B6(); break;
-        case C6: p.set_WHITE_C6(); break;
-        case D6: p.set_WHITE_D6(); break;
-        case E6: p.set_WHITE_E6(); break;
-        case F6: p.set_WHITE_F6(); break;
-        case G6: p.set_WHITE_G6(); break;
-        case H6: p.set_WHITE_H6(); break;
-        case A7: p.set_WHITE_A7(); break;
-        case B7: p.set_WHITE_B7(); break;
-        case C7: p.set_WHITE_C7(); break;
-        case D7: p.set_WHITE_D7(); break;
-        case E7: p.set_WHITE_E7(); break;
-        case F7: p.set_WHITE_F7(); break;
-        case G7: p.set_WHITE_G7(); break;
-        case H7: p.set_WHITE_H7(); break;
-        case A8: p.set_WHITE_A8(); break;
-        case B8: p.set_WHITE_B8(); break;
-        case C8: p.set_WHITE_C8(); break;
-        case D8: p.set_WHITE_D8(); break;
-        case E8: p.set_WHITE_E8(); break;
-        case F8: p.set_WHITE_F8(); break;
-        case G8: p.set_WHITE_G8(); break;
-        case H8: p.set_WHITE_H8(); break;
+        case A1: p.set_disc_A1(s); break;
+        case B1: p.set_disc_B1(s); break;
+        case C1: p.set_disc_C1(s); break;
+        case D1: p.set_disc_D1(s); break;
+        case E1: p.set_disc_E1(s); break;
+        case F1: p.set_disc_F1(s); break;
+        case G1: p.set_disc_G1(s); break;
+        case H1: p.set_disc_H1(s); break;
+        case A2: p.set_disc_A2(s); break;
+        case B2: p.set_disc_B2(s); break;
+        case C2: p.set_disc_C2(s); break;
+        case D2: p.set_disc_D2(s); break;
+        case E2: p.set_disc_E2(s); break;
+        case F2: p.set_disc_F2(s); break;
+        case G2: p.set_disc_G2(s); break;
+        case H2: p.set_disc_H2(s); break;
+        case A3: p.set_disc_A3(s); break;
+        case B3: p.set_disc_B3(s); break;
+        case C3: p.set_disc_C3(s); break;
+        case D3: p.set_disc_D3(s); break;
+        case E3: p.set_disc_E3(s); break;
+        case F3: p.set_disc_F3(s); break;
+        case G3: p.set_disc_G3(s); break;
+        case H3: p.set_disc_H3(s); break;
+        case A4: p.set_disc_A4(s); break;
+        case B4: p.set_disc_B4(s); break;
+        case C4: p.set_disc_C4(s); break;
+        case D4: p.set_disc_D4(s); break;
+        case E4: p.set_disc_E4(s); break;
+        case F4: p.set_disc_F4(s); break;
+        case G4: p.set_disc_G4(s); break;
+        case H4: p.set_disc_H4(s); break;
+        case A5: p.set_disc_A5(s); break;
+        case B5: p.set_disc_B5(s); break;
+        case C5: p.set_disc_C5(s); break;
+        case D5: p.set_disc_D5(s); break;
+        case E5: p.set_disc_E5(s); break;
+        case F5: p.set_disc_F5(s); break;
+        case G5: p.set_disc_G5(s); break;
+        case H5: p.set_disc_H5(s); break;
+        case A6: p.set_disc_A6(s); break;
+        case B6: p.set_disc_B6(s); break;
+        case C6: p.set_disc_C6(s); break;
+        case D6: p.set_disc_D6(s); break;
+        case E6: p.set_disc_E6(s); break;
+        case F6: p.set_disc_F6(s); break;
+        case G6: p.set_disc_G6(s); break;
+        case H6: p.set_disc_H6(s); break;
+        case A7: p.set_disc_A7(s); break;
+        case B7: p.set_disc_B7(s); break;
+        case C7: p.set_disc_C7(s); break;
+        case D7: p.set_disc_D7(s); break;
+        case E7: p.set_disc_E7(s); break;
+        case F7: p.set_disc_F7(s); break;
+        case G7: p.set_disc_G7(s); break;
+        case H7: p.set_disc_H7(s); break;
+        case A8: p.set_disc_A8(s); break;
+        case B8: p.set_disc_B8(s); break;
+        case C8: p.set_disc_C8(s); break;
+        case D8: p.set_disc_D8(s); break;
+        case E8: p.set_disc_E8(s); break;
+        case F8: p.set_disc_F8(s); break;
+        case G8: p.set_disc_G8(s); break;
+        case H8: p.set_disc_H8(s); break;
             
     }
 }
@@ -245,7 +170,7 @@ void RXBBPatterns::init_patt_w() {
     RXBBPatterns tmp;
     for (int sq = 0; sq < 64; ++sq) {
         tmp.pattern->clear();
-        tmp.set_WHITE(sq);
+        tmp.set_disc(sq, WHITE);
         for (unsigned int i = 0; i < RXPattern::N_PATTERNS; ++i)
             PATT_W[sq][i] = tmp.pattern->patt[i];
     }
@@ -300,7 +225,7 @@ void RXBBPatterns::patterns_update_simd(RXMove& move) const {
 
 #elifdef ARCH_X86_AVX2
 
-    __m256i s[7];
+    _m256i s[7];
     #pragma clang loop unroll(full)
     for (int k = 0; k < 7; ++k) s[k] = _mm256_setzero_si256();
 
@@ -308,16 +233,16 @@ void RXBBPatterns::patterns_update_simd(RXMove& move) const {
         const int* const e = PATT_W[std::countr_zero(f)];
         #pragma clang loop unroll(full)
         for (int k = 0; k < 7; ++k)
-            s[k] = _mm256_add_epi32(s[k], _mm256_load_si256((const __m256i*)(e + 8*k)));
+            s[k] = _mm256_add_epi32(s[k], _mm256_load_si256((const _m256i*)(e + 8*k)));
     }
 
-    const __m256i m = _mm256_set1_epi32(sign);
+    const _m256i m = _mm256_set1_epi32(sign);
     #pragma clang loop unroll(full)
     for (int k = 0; k < 7; ++k) {
-        __m256i d = _mm256_add_epi32(_mm256_load_si256((const __m256i*)(w + 8*k)), _mm256_slli_epi32(s[k], 1));
+        _m256i d = _mm256_add_epi32(_mm256_load_si256((const _m256i*)(w + 8*k)), _mm256_slli_epi32(s[k], 1));
         d = _mm256_sub_epi32(_mm256_xor_si256(d, m), m);
-        _mm256_storeu_si256((__m256i*)(out + 8*k),
-            _mm256_add_epi32(_mm256_loadu_si256((const __m256i*)(in + 8*k)), d));
+        _mm256_storeu_si256((_m256i*)(out + 8*k),
+            _mm256_add_epi32(_mm256_loadu_si256((const _m256i*)(in + 8*k)), d));
     }
 
 #endif
@@ -333,8 +258,8 @@ void RXBBPatterns::patterns_check(const RXMove& move) const {
     ref.pattern->clear();
     for (int sq = 0; sq < 64; ++sq) {
         const unsigned long long bit = 1ULL << sq;
-        if      (discs[BLACK] & bit) ref.set_BLACK(sq);
-        else if (discs[WHITE] & bit) ref.set_WHITE(sq);
+        if      (discs[BLACK] & bit) ref.set_disc(sq, BLACK);
+        else if (discs[WHITE] & bit) ref.set_disc(sq, WHITE);
     }
 
     for (unsigned int i = 0; i < RXPattern::N_PATTERNS; ++i)
