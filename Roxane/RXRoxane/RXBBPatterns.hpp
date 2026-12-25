@@ -51,26 +51,11 @@ class RXBBPatterns {
     // move functions
     typedef void (RXBBPatterns::*type_update_patterns)(RXMove& move) const;
     
-#define func(pos) \
-    void update_patterns_BLACK_##pos(RXMove& move) const; \
-    void update_patterns_WHITE_##pos(RXMove& move) const
-    
-    func(A1); func(B1); func(C1); func(D1); func(E1); func(F1); func(G1); func(H1);
-    func(A2); func(B2); func(C2); func(D2); func(E2); func(F2); func(G2); func(H2);
-    func(A3); func(B3); func(C3); func(D3); func(E3); func(F3); func(G3); func(H3);
-    func(A4); func(B4); func(C4); func(D4); func(E4); func(F4); func(G4); func(H4);
-    func(A5); func(B5); func(C5); func(D5); func(E5); func(F5); func(G5); func(H5);
-    func(A6); func(B6); func(C6); func(D6); func(E6); func(F6); func(G6); func(H6);
-    func(A7); func(B7); func(C7); func(D7); func(E7); func(F7); func(G7); func(H7);
-    func(A8); func(B8); func(C8); func(D8); func(E8); func(F8); func(G8); func(H8);
-    
-#undef func
-    
-    static type_update_patterns const update_patterns[][2];
-    
+    void patterns_check(const RXMove& move) const;
+        
     alignas(64) static int PATT_W[64][56];     // poids de set_WHITE, par case
     void patterns_update_simd(RXMove& move) const;
-    
+
 
     public :
 
@@ -156,19 +141,9 @@ RX_ALWAYS_INLINE RXBBPatterns& RXBBPatterns::operator=(const RXBBPatterns& src) 
 }
 
 RX_ALWAYS_INLINE void RXBBPatterns::patterns_update(RXMove& move) const {
-#if defined(CHECK_SIMD_PATTERNS)
-    (this->*RXBBPatterns::update_patterns[move.position][board.player])(move);
-    const RXPattern ref = *move.pattern;
     patterns_update_simd(move);
-    for (unsigned int i = 0; i < RXPattern::N_PATTERNS; ++i)
-        if (ref.patt[i] != move.pattern->patt[i]) {
-            std::fprintf(stderr, "PATTERN %u : case %d joueur %d\n", i, int(move.position), int(board.player));
-            std::abort();
-        }
-#elif defined(USE_SIMD_PATTERNS)
-    patterns_update_simd(move);
-#else
-    (this->*RXBBPatterns::update_patterns[move.position][board.player])(move);
+#ifdef CHECK_SIMD_PATTERNS
+    patterns_check(move);
 #endif
 }
 
