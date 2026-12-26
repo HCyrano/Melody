@@ -375,6 +375,9 @@ class RXEngine: public Runnable {
         62, 62, 65, 65, 65, 65, 65, 65,
         65, 65, 65, 65, 65, 65, 65, 65,
         65, 65, 65, 65, 65, 65, 65, 65};
+    
+    // Marge avant de calculer la stabilité de la position fille (0 = désactivée).
+    static constexpr int ETC_STABILITY_MARGIN = 16;
 
     
     static constexpr unsigned int masterID = 0;

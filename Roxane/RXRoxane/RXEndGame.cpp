@@ -91,7 +91,7 @@ int RXEngine::EG_alphabeta_parity(const unsigned int threadID, RXBitBoard& board
                 
 #ifdef USE_ENHANCED_STABLILITY
                                         
-                if (lower <= 0 && 2*std::popcount(next_O) - 64 >= upper){
+                if (lower <= 0 && 2*std::popcount(next_O) - 64 >= upper+ETC_STABILITY_MARGIN){
                     int stability_bound = 2 * RXBitBoard::get_stability(next_O, next_P) - 64;
                     if ( stability_bound >= upper ) {
 //                        LocalTT::store(ltt.entry, hash_code, board, stability_bound, alpha, upper);
@@ -121,7 +121,7 @@ int RXEngine::EG_alphabeta_parity(const unsigned int threadID, RXBitBoard& board
 #ifdef USE_ENHANCED_STABLILITY
                     
                     
-                    if (lower <= 0 && 2*std::popcount(next_O) - 64 >= upper){
+                    if (lower <= 0 && 2*std::popcount(next_O) - 64 >= upper+ETC_STABILITY_MARGIN){
                         score = 2 * RXBitBoard::get_stability(next_O, next_P) - 64;
                         if ( score >= upper ) {
 //                            LocalTT::store(ltt.entry, hash_code, board, score, alpha, upper);
@@ -381,7 +381,7 @@ int RXEngine::EG_alphabeta_LTT(const unsigned int threadID, RXBitBoard& board, u
                 ++board.n_nodes;
                 
 #ifdef USE_ENHANCED_STABLILITY
-                if (lower <= -stability_threshold[etc_depth] && 2*std::popcount(next_O) - 64 >= upper) {
+                if (lower <= -stability_threshold[etc_depth] && 2*std::popcount(next_O) - 64 >= upper+ETC_STABILITY_MARGIN) {
                     int stability_bound = 2 * RXBitBoard::get_stability(next_O, next_P) - 64;
                     if ( stability_bound >= upper ) {
                         //                        LocalTT::store(ltt.entry, hash_code, board, stability_bound, alpha, upper);
@@ -572,7 +572,7 @@ int RXEngine::EG_PVS_ETC_LTT(const unsigned int threadID, RXBitBoard& board, uns
                 
                 
 #ifdef USE_ENHANCED_STABLILITY
-                if (lower <= -stability_threshold[etc_depth] && 2*std::popcount(next_O) - 64 >= upper) {
+                if (lower <= -stability_threshold[etc_depth] && 2*std::popcount(next_O) - 64 >= upper+ETC_STABILITY_MARGIN) {
                     int stability_bound = 2 * RXBitBoard::get_stability(next_O, next_P) - 64;
                     if ( stability_bound >= upper ) {
                         //                        LocalTT::store(ltt.entry, hash_code, board, stability_bound, alpha, upper);
