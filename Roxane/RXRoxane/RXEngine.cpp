@@ -24,7 +24,7 @@
 
 
 const int RXEngine::CONFIDENCE[]   = {  60,    72,    84,    91,    95,    98,   100};
-const float RXEngine::PERCENTILE[] = {1.00f, 1.15f, 1.40f, 1.80f, 2.45f, 3.20f};
+const float RXEngine::PERCENTILE[] = {1.00f, 1.15f, 1.40f, 1.80f, 2.35f, 3.00f};
 
 const int RXEngine::EG_HIGH_SELECT = 0;
 const int RXEngine::MG_SELECT = 1; //72%
@@ -212,10 +212,9 @@ void RXEngine::sort_moves(const unsigned int threadID, const bool endgame, RXBBP
                                     if(legal_movesBB & bit) {
                                         legal_movesBB ^= bit;
                                         board.generate_flips(pos, lastMove);
-                                        sBoard.patterns_update(lastMove);
                                         ++board.n_nodes;
                                         
-                                        int score = -sBoard.get_score<WITHOUT_FM>(lastMove);
+                                        int score = -sBoard.get_score_leaf<WITHOUT_FM>(lastMove);
                                         if (score>bestscore) {
                                             bestscore = score;
                                         }
