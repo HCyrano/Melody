@@ -644,7 +644,7 @@ int RXEngine::MG_PVS_deep(const unsigned int threadID, RXBBPatterns& sBoard, con
                         probcut_bounds(board, 3, depth, (4 + depth/4 + (depth & 1)), 0, lower, upper, lower_probcut, upper_probcut); //selectivity 3 = 91%
                         
  
-                        if(lower_probcut<= sBoard.get_score<WITHOUT_FM>()) { // && eval_position<=(beta+upper_probcut*4)) { //alpha 95% / beta 99%
+                        if(lower_probcut<= sBoard.get_score<SORT_USE_FM>()) { // && eval_position<=(beta+upper_probcut*4)) { //alpha 95% / beta 99%
                             
                             //stable position -> sorting on evaluation
                             
@@ -657,19 +657,19 @@ int RXEngine::MG_PVS_deep(const unsigned int threadID, RXBBPatterns& sBoard, con
                                                                 
                                 if(depth >= 30) {
                                     
-                                    iter->score += PVS_last_ply<WITHOUT_FM>(threadID, sBoard, true, DEPTH_5, -upper_probcut , -lower_probcut, false); //without FM for sort
+                                    iter->score += PVS_last_ply<SORT_USE_FM>(threadID, sBoard, true, DEPTH_5, -upper_probcut , -lower_probcut, false); //without FM for sort
                                     
                                 } else if(depth >= 22) {
                                     
-                                    iter->score += PVS_last_ply<WITHOUT_FM>(threadID, sBoard, true, DEPTH_4, -upper_probcut , -lower_probcut, false); //without FM for sort
+                                    iter->score += PVS_last_ply<SORT_USE_FM>(threadID, sBoard, true, DEPTH_4, -upper_probcut , -lower_probcut, false); //without FM for sort
                                     
                                 } else if(depth >= 16) {
                                     
-                                    iter->score += alphabeta_last_three_ply<WITHOUT_FM>(threadID, sBoard, true, -upper_probcut , -lower_probcut, false); //without FM for sort
+                                    iter->score += alphabeta_last_three_ply<SORT_USE_FM>(threadID, sBoard, true, -upper_probcut , -lower_probcut, false); //without FM for sort
                                     
                                 } else  if(board.n_empty >= 12) {
                                     
-                                    iter->score += alphabeta_last_two_ply<WITHOUT_FM>(threadID, sBoard, -upper_probcut , -lower_probcut, false); //without FM for sort
+                                    iter->score += alphabeta_last_two_ply<SORT_USE_FM>(threadID, sBoard, -upper_probcut , -lower_probcut, false); //without FM for sort
                                     
                                 } else {
                                     
@@ -690,10 +690,9 @@ int RXEngine::MG_PVS_deep(const unsigned int threadID, RXBBPatterns& sBoard, con
                                                 legal_movesBB ^= bit;
                                                 
                                                 board.generate_flips(pos, lastMove);
-                                                sBoard.patterns_update(lastMove); //without FM for sort
                                                 ++board.n_nodes;
                                                 
-                                                int score= -sBoard.get_score<WITHOUT_FM>(lastMove);
+                                                int score= -sBoard.get_score_leaf<SORT_USE_FM>(lastMove);
                                                 if (score>bestscore1) {
                                                     bestscore1 = score;
                                                 }
@@ -704,7 +703,7 @@ int RXEngine::MG_PVS_deep(const unsigned int threadID, RXBBPatterns& sBoard, con
                                     } else  {
                                         //PASS
                                         sBoard.board.do_pass();
-                                        bestscore1 -= sBoard.get_score<WITHOUT_FM>();
+                                        bestscore1 -= sBoard.get_score<SORT_USE_FM>();
                                         sBoard.board.do_pass();
                                         
                                     }
@@ -723,7 +722,7 @@ int RXEngine::MG_PVS_deep(const unsigned int threadID, RXBBPatterns& sBoard, con
                                 ++board.n_nodes;
                                 
                                 sBoard.patterns_update(*iter);
-                                iter->score += sBoard.get_score<WITHOUT_FM>(*iter); //without FM for sort
+                                iter->score += sBoard.get_score<SORT_USE_FM>(*iter); //without FM for sort
                             }
                         }
                         
@@ -733,7 +732,7 @@ int RXEngine::MG_PVS_deep(const unsigned int threadID, RXBBPatterns& sBoard, con
                             ++board.n_nodes;
                             
                             sBoard.patterns_update(*iter);
-                            iter->score += sBoard.get_score<WITHOUT_FM>(*iter); //without FM for sort
+                            iter->score += sBoard.get_score<SORT_USE_FM>(*iter); //without FM for sort
                         }
                         
                     }
@@ -1064,7 +1063,7 @@ int RXEngine::MG_PVS_shallow(const unsigned int threadID, RXBBPatterns& sBoard, 
                         board.generate_flips(pos, *move);
                         sBoard.patterns_update(*move);
                         
-                        move->score = sBoard.get_score<WITHOUT_FM>(*move);
+                        move->score = sBoard.get_score<SORT_USE_FM>(*move);
                         
                         ++board.n_nodes;
                         

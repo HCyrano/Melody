@@ -559,6 +559,17 @@ inline int RXBBPatterns::get_score(const RXMove& move) const
 template <const bool UseFM>
 RX_ALWAYS_INLINE int RXBBPatterns::get_score_leaf(RXMove& move) const
 {
+    
+#ifdef STATS_FM
+    
+    if constexpr (UseFM) {
+        count_with_FM.fetch_add(1, std::memory_order_relaxed);
+    } else {
+        count_without_FM.fetch_add(1, std::memory_order_relaxed);
+    }
+    
+#endif
+
 #ifdef USE_EVALCACHE
     if constexpr (UseFM) {
 

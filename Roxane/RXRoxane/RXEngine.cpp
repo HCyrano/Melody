@@ -177,21 +177,21 @@ void RXEngine::sort_moves(const unsigned int threadID, const bool endgame, RXBBP
                     //Idea: if there is a hashmove and it didn't cause a cutoff, it's probably an all-node.
                     if(!hashMove && depth>(endgame? 20:22)) { //from endgame 36 / midgame 40
                         
-                        eval_move = -PVS_last_ply<WITHOUT_FM>(threadID, sBoard, true, DEPTH_5, -upper_probcut, -lower_probcut, false);
+                        eval_move = -PVS_last_ply<SORT_USE_FM>(threadID, sBoard, true, DEPTH_5, -upper_probcut, -lower_probcut, false);
                         
                     } else if(depth>(endgame? 14:16)) { //from endgame 24 / midgame 28
                         
-                        eval_move = -PVS_last_ply<WITHOUT_FM>(threadID, sBoard, true, DEPTH_4, -upper_probcut, -lower_probcut, false);
+                        eval_move = -PVS_last_ply<SORT_USE_FM>(threadID, sBoard, true, DEPTH_4, -upper_probcut, -lower_probcut, false);
                         
                     } else if(depth>(endgame? 8:10)) { //from midgame 16
                         
-                        eval_move = -alphabeta_last_three_ply<WITHOUT_FM>(threadID, sBoard, true, -upper_probcut, -lower_probcut, false);
+                        eval_move = -alphabeta_last_three_ply<SORT_USE_FM>(threadID, sBoard, true, -upper_probcut, -lower_probcut, false);
                         
                     } else { //from midgame 10
                         
                         if(depth>(endgame? 6:8)) {
                             
-                            eval_move = -alphabeta_last_two_ply<WITHOUT_FM>(threadID, sBoard, -upper_probcut, -lower_probcut, false);
+                            eval_move = -alphabeta_last_two_ply<SORT_USE_FM>(threadID, sBoard, -upper_probcut, -lower_probcut, false);
                             
                         } else {
                             
@@ -214,7 +214,7 @@ void RXEngine::sort_moves(const unsigned int threadID, const bool endgame, RXBBP
                                         board.generate_flips(pos, lastMove);
                                         ++board.n_nodes;
                                         
-                                        int score = -sBoard.get_score_leaf<WITHOUT_FM>(lastMove);
+                                        int score = -sBoard.get_score_leaf<SORT_USE_FM>(lastMove);
                                         if (score>bestscore) {
                                             bestscore = score;
                                         }
@@ -227,7 +227,7 @@ void RXEngine::sort_moves(const unsigned int threadID, const bool endgame, RXBBP
                             } else {
                                 //PASS
                                 sBoard.board.do_pass();
-                                bestscore = -sBoard.get_score<WITHOUT_FM>();
+                                bestscore = -sBoard.get_score<SORT_USE_FM>();
                                 sBoard.board.do_pass();
                             }
                             
@@ -271,7 +271,7 @@ void RXEngine::sort_moves(const unsigned int threadID, const bool endgame, RXBBP
                     ++board.n_nodes;
                     
                     sBoard.patterns_update(*iter);
-                    iter->score += sBoard.get_score<WITHOUT_FM>(*iter);
+                    iter->score += sBoard.get_score<SORT_USE_FM>(*iter);
                     
                 }
             }
@@ -646,7 +646,7 @@ int RXEngine::PVS_last_ply(const unsigned int threadID, RXBBPatterns& sBoard, co
                                     board.generate_flips(pos, lastMove);
                                     ++board.n_nodes;
 
-                                    int score = -sBoard.get_score_leaf<WITHOUT_FM>(lastMove);
+                                    int score = -sBoard.get_score_leaf<SORT_USE_FM>(lastMove);
                                     if (score > bestscore1) {
                                         bestscore1 = score;
                                     }
@@ -655,7 +655,7 @@ int RXEngine::PVS_last_ply(const unsigned int threadID, RXBBPatterns& sBoard, co
                             } else {
                                 //PASS
                                 sBoard.board.do_pass();
-                                bestscore1 = -sBoard.get_score<WITHOUT_FM>();
+                                bestscore1 = -sBoard.get_score<SORT_USE_FM>();
                                 sBoard.board.do_pass();
                                 
                             }
@@ -664,7 +664,7 @@ int RXEngine::PVS_last_ply(const unsigned int threadID, RXBBPatterns& sBoard, co
 
                         } else if (depth == DEPTH_5) {
                             
-                            iter->score = sBoard.get_score<WITHOUT_FM>();
+                            iter->score = sBoard.get_score<SORT_USE_FM>();
                             
                         } else { //DEPTH_4
                             

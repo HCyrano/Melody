@@ -1375,11 +1375,11 @@ int RXEngine::EG_PVS_deep(const unsigned int threadID, RXBBPatterns& sBoard, con
                         
                         int eval_move;
                         if(board.n_empty > 30) {
-                            eval_move = -PVS_last_ply<WITHOUT_FM>(threadID, sBoard, true, DEPTH_4, -MAX_SCORE, -lower_probcut, false);
+                            eval_move = -PVS_last_ply<SORT_USE_FM>(threadID, sBoard, true, DEPTH_4, -MAX_SCORE, -lower_probcut, false);
                         } else if(board.n_empty > 24) {
-                            eval_move = -alphabeta_last_three_ply<WITHOUT_FM>(threadID, sBoard, true, -MAX_SCORE, -lower_probcut, false);
+                            eval_move = -alphabeta_last_three_ply<SORT_USE_FM>(threadID, sBoard, true, -MAX_SCORE, -lower_probcut, false);
                         } else if(board.n_empty > 20) {
-                            eval_move = -alphabeta_last_two_ply<WITHOUT_FM>(threadID, sBoard, -MAX_SCORE, -lower_probcut, false);
+                            eval_move = -alphabeta_last_two_ply<SORT_USE_FM>(threadID, sBoard, -MAX_SCORE, -lower_probcut, false);
                         } else {
                             
                             int bestscore_1 = UNDEF_SCORE; //masquage
@@ -1398,10 +1398,9 @@ int RXEngine::EG_PVS_deep(const unsigned int threadID, RXBBPatterns& sBoard, con
                                         legal_movesBB ^= bit;
                                         
                                         board.generate_flips(pos, lastMove);
-                                        sBoard.patterns_update(lastMove);
                                         ++board.n_nodes;
                                         
-                                        int score_1 = -sBoard.get_score<WITHOUT_FM>(lastMove);
+                                        int score_1 = -sBoard.get_score_leaf<SORT_USE_FM>(lastMove);
                                         if (score_1>bestscore_1)
                                             bestscore_1 = score_1;
                                         
@@ -1413,7 +1412,7 @@ int RXEngine::EG_PVS_deep(const unsigned int threadID, RXBBPatterns& sBoard, con
                             } else {
                                 //PASS
                                 sBoard.board.do_pass();
-                                bestscore_1 = -sBoard.get_score<WITHOUT_FM>();
+                                bestscore_1 = -sBoard.get_score<SORT_USE_FM>();
                                 sBoard.board.do_pass();
                                 
                             }
@@ -1469,7 +1468,7 @@ int RXEngine::EG_PVS_deep(const unsigned int threadID, RXBBPatterns& sBoard, con
                         const unsigned long long next_P = current_O ^ iter->flipped;
 
                         iter->score +=
-                          sBoard.get_score<WITHOUT_FM>(*iter)
+                          sBoard.get_score<SORT_USE_FM>(*iter)
                         + 5*(RXBitBoard::get_mobility(next_P, next_O))
                         - RXBitBoard::get_edge_stability(next_O, next_P);
                     }
