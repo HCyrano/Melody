@@ -378,7 +378,7 @@ class RXEngine: public Runnable {
 
     
     static constexpr unsigned int masterID = 0;
-    static constexpr bool WITHOUT_FM = false;
+    static constexpr bool WITHOUT_FM = true;
 
     static constexpr unsigned long long WITHOUT_LEGALS = 0ULL;
 

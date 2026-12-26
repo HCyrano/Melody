@@ -2527,4 +2527,12 @@ void RXEngine::probcut_end2_data(const std::string& file_name, RXHashTable* HT, 
 
 #endif
 
+// Instanciations explicites : templates utilisés aussi par RXEndGame.cpp et RXMidGame.cpp
+template int RXEngine::PVS_last_ply<false>(const unsigned int, RXBBPatterns&, const bool, int, int, const int, const bool);
+template int RXEngine::PVS_last_ply<true>(const unsigned int, RXBBPatterns&, const bool, int, int, const int, const bool);
 
+template int RXEngine::alphabeta_last_three_ply<false>(const unsigned int, RXBBPatterns&, const bool, int, const int, const bool);
+template int RXEngine::alphabeta_last_three_ply<true>(const unsigned int, RXBBPatterns&, const bool, int, const int, const bool);
+
+template int RXEngine::alphabeta_last_two_ply<false>(const unsigned int, RXBBPatterns&, int, const int, const bool);
+template int RXEngine::alphabeta_last_two_ply<true>(const unsigned int, RXBBPatterns&, int, const int, const bool);
