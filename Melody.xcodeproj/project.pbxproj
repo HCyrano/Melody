@@ -569,18 +569,11 @@
 				LLVM_LTO = YES_THIN;
 				ONLY_ACTIVE_ARCH = NO;
 				OTHER_CPLUSPLUSFLAGS = (
-					"-ffast-math",
-					"-fvectorize",
-					"-fslp-vectorize",
 					"-mcpu=native",
 					"-fno-stack-protector",
 					"-fomit-frame-pointer",
 				);
-				"OTHER_CPLUSPLUSFLAGS[arch=x86_64]" = (
-					"-mavx2",
-					"-mbmi2",
-					"-fomit-frame-pointer",
-				);
+				"OTHER_CPLUSPLUSFLAGS[arch=x86_64]" = "-march=x86-64-v3";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
 			name = Release;

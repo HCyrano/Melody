@@ -40,6 +40,10 @@
  */
 
 int RXEngine::EG_alphabeta_parity(const unsigned int threadID, RXBitBoard& board, unsigned long long legal_movesBB, const int alpha, const int beta, const bool passed, const bool use_SC) {
+    
+    // Marge avant de calculer la stabilité de la position fille (0 = désactivée).
+    static constexpr int ETC_STABILITY_MARGIN = 8;
+
         
 #ifdef USE_STABILITY
     if (use_SC && !passed && beta >= stability_threshold[board.n_empty] && 64 - 2*std::popcount(board.discs[board.player^1]) <= alpha) {
@@ -309,6 +313,10 @@ int RXEngine::EG_alphabeta_parity(const unsigned int threadID, RXBitBoard& board
 //depth == 6 empty
 //Non recursive, called only one
 int RXEngine::EG_alphabeta_LTT(const unsigned int threadID, RXBitBoard& board, unsigned long long legal_movesBB, const int alpha, const int beta, const bool passed, const bool use_SC) {
+    
+    // Marge avant de calculer la stabilité de la position fille (0 = désactivée).
+    static constexpr int ETC_STABILITY_MARGIN = 12;
+
 
 #ifdef USE_STABILITY
     if (use_SC && !passed && beta >= stability_threshold[board.n_empty] && 64 - 2*std::popcount(board.discs[board.player^1]) <= alpha) {
@@ -492,6 +500,10 @@ int RXEngine::EG_PVS_ETC_LTT(const unsigned int threadID, RXBitBoard& board, uns
     
     if (board.n_empty < EG_MEDIUM_TO_SHALLOW)
         return EG_alphabeta_LTT(threadID, board, legal_movesBB, alpha, beta, passed, use_SC);
+    
+    // Marge avant de calculer la stabilité de la position fille (0 = désactivée).
+    static constexpr int ETC_STABILITY_MARGIN = 16;
+
 
         
 #ifdef USE_STABILITY

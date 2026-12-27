@@ -40,13 +40,13 @@ ifeq ($(OS), Darwin)
     MACOS_MIN ?= 11.0
     OS_FLAGS   = -arch $(ARCH) -isysroot $(SDK) -mmacosx-version-min=$(MACOS_MIN)
     LDLIBS     =
-    VEC_FLAGS  = -fvectorize -fslp-vectorize
+    VEC_FLAGS  =
     WARN_FLAGS = -Wno-unused-private-field
     LDFLAGS_STRIP = -Wl,-dead_strip
 else
     CXX       ?= g++
     OS_FLAGS   = -pthread
-    LDLIBS     = -lm
+    LDLIBS     =
     VEC_FLAGS  =
     WARN_FLAGS =
     LDFLAGS_STRIP = -s -Wl,--gc-sections
@@ -79,9 +79,9 @@ CXXFLAGS = -std=c++23             \
            $(MARCH)               \
            $(OS_FLAGS)            \
            -O3                    \
+           -DNDEBUG               \
            $(LTO_FLAGS)           \
            -ffast-math            \
-           -fomit-frame-pointer   \
            -ffunction-sections    \
            -fdata-sections        \
            $(VEC_FLAGS)           \
