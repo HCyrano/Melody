@@ -136,7 +136,7 @@ void RXEngine::iterative_deepening(RXBBPatterns& sBoard, RXMove* list, int selec
             }
         
         //stop conditions EndGame
-        if(std::abs(list->next->score) >= ((MAX_SCORE-1) - 64)) {
+        if(std::abs(list->next->score) > ((MAX_SCORE-1) - 64)) {
             break;
         }
         

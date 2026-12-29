@@ -153,10 +153,12 @@ RX_ALWAYS_INLINE void RXBBPatterns::undo_move(const RXMove& move) {
 
 //track bug HASH 24/01/2025
 inline int RXBBPatterns::final_score() const {
-    int score = board.final_score();
-    if(score<0)
-        return (-MAX_SCORE+1) + (score + 64);
-    return (MAX_SCORE-1) + (score-64);
+    const int score = board.final_score();
+    if(score < 0)
+        return score - (MAX_SCORE-1-64);   // [-191, -129]
+    if(score > 0)
+        return score + (MAX_SCORE-1-64);   // [129, 191]
+    return 0;                              // nulle
 }
 
 // =============================================================================

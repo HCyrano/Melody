@@ -1747,8 +1747,8 @@ int RXEngine::EG_NWS_XEndCut(const unsigned int threadID, RXBBPatterns& sBoard, 
     int bestscore = UNDEF_SCORE;
     
     const bool use_endcut  = board.n_empty >= MIN_DEPTH_USE_ENDCUT;
-    const int  hash_select = use_endcut ? selectivity : NO_SELECT;
-    const int  hash_depth  = board.n_empty + (use_endcut ? 0 : DEPTH_BOOSTER);
+    int  hash_select = use_endcut ? selectivity : NO_SELECT;
+    int  hash_depth  = board.n_empty + (use_endcut ? 0 : DEPTH_BOOSTER);
 
 
     if(bestmove != PASS) {
@@ -1887,7 +1887,10 @@ int RXEngine::EG_NWS_XEndCut(const unsigned int threadID, RXBBPatterns& sBoard, 
             bestscore = -EG_NWS_XEndCut(threadID, sBoard, pvDev, selectivity, -alpha-1, true);
             board.do_pass();
             bestmove = PASS;
-            
+
+            // le score peut venir d'une coupe sélective
+            hash_select = selectivity;
+            hash_depth  = board.n_empty;
         }
         
     } else {

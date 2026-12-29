@@ -296,9 +296,24 @@ int RXEngine::probcut(const unsigned int threadID, RXBBPatterns& sBoard, const i
     
     
     const int beta = alpha+1;
-    const int eval_error_0 = static_cast<int>(std::round(PERCENTILE[selectivity] * sigma(board.n_empty, depth, 0)));
 
-    const int eval_0 = sBoard.get_score();
+    bool try_beta = upper_probcut < 64;
+#ifdef USE_PROBCUT_ALPHA
+    bool try_alpha = lower_probcut > -64;
+#else
+    constexpr bool try_alpha = false;
+#endif
+    
+    int eval_error_0 = 0;
+    if(try_beta || try_alpha) {
+        eval_error_0 = static_cast<int>(std::round(PERCENTILE[selectivity] * sigma(board.n_empty, depth, 0)));
+        const int eval_0 = sBoard.get_score();
+        try_beta = try_beta && eval_0 >= (beta - eval_error_0);
+#ifdef USE_PROBCUT_ALPHA
+        try_alpha = try_alpha && eval_0 < (alpha + eval_error_0);
+#endif
+    }
+    
     
     if(hashMove) {
 
@@ -306,7 +321,7 @@ int RXEngine::probcut(const unsigned int threadID, RXBBPatterns& sBoard, const i
         
         sBoard.patterns_update(*list1);
         
-        if (upper_probcut < 64 && eval_0 >= (beta - eval_error_0) && sBoard.get_score(*list1) <= (eval_error_0-alpha)) {
+        if(try_beta && sBoard.get_score(*list1) <= (eval_error_0-alpha)) {
 
             sBoard.do_move(*list1);
 
@@ -375,7 +390,7 @@ int RXEngine::probcut(const unsigned int threadID, RXBBPatterns& sBoard, const i
     
     sort_moves(threadID, board.n_empty == depth, sBoard, depth_probcut, selectivity, lower_probcut, upper_probcut, list1, hashMove);
 
-    if(eval_0 >= (beta - eval_error_0) && upper_probcut < 64) {
+    if(try_beta) {
 
             //beta prob cut
         for(RXMove* iter = list1->next; iter != nullptr; iter = iter->next) {
@@ -450,7 +465,7 @@ int RXEngine::probcut(const unsigned int threadID, RXBBPatterns& sBoard, const i
         
 #ifdef USE_PROBCUT_ALPHA
     
-    if(eval_0 < (alpha + eval_error_0) && lower_probcut > -64) {
+    if(try_alpha) {
                 
         unsigned int bestmove = list->next->position;
         bestscore = UNDEF_SCORE;
@@ -1090,9 +1105,9 @@ std::string RXEngine::display(RXBitBoard& board, const int type, const int allow
         
         //track bug HASH 24/01/2025
         if(entry.depth < board.n_empty) { //normalize midGame final_score()
-            if(score >= (MAX_SCORE-1)-64)
+            if(score > (MAX_SCORE-1)-64)
                 score -= (MAX_SCORE-1)-64;
-            else if (score <= (-MAX_SCORE+1)+64)
+            else if (score < (-MAX_SCORE+1)+64)
                 score -= (-MAX_SCORE+1)+64;
         }
         
