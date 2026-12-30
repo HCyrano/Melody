@@ -981,7 +981,13 @@ inline int RXEngine::probcut_bounds(const RXBitBoard& board, const int selectivi
     // Performance ELO : +12 pts ±7 : LLR: 3.7458  (bornes : [-2.94, 2.94])
     float coeff_sc = 1.0f + (std::abs(alpha)/160.0f - 0.1f);
 
-    int eval_error = static_cast<int>(std::round(sigma(board.n_empty, depth, depth_probcut) * coeff_pv * coeff_sc * PERCENTILE[selectivity]));
+    const float margin = sigma(board.n_empty, depth, depth_probcut) * coeff_pv * coeff_sc * PERCENTILE[selectivity];
+    int eval_error = static_cast<int>(std::round(margin));
+
+    // Midgame: margin reduced to x0.85 above 30 empties, small margins (<= 3) are left unchanged.
+    // Performance ELO : +9 pts +-5 : LLR: 5.17  (bornes : [-2.94, 2.94])
+    if(board.n_empty > 30 && eval_error > 3)
+        eval_error = static_cast<int>(std::round(0.85f * margin));
     
     lower_bound = std::max(-MAX_SCORE, alpha - eval_error);
     upper_bound = std::min(+MAX_SCORE, beta  + eval_error);
