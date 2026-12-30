@@ -315,6 +315,8 @@ int RXEngine::probcut(const unsigned int threadID, RXBBPatterns& sBoard, const i
     }
     
     
+    int n_probes = 0;
+    
     if(hashMove) {
 
         list1= list->next ;
@@ -323,6 +325,7 @@ int RXEngine::probcut(const unsigned int threadID, RXBBPatterns& sBoard, const i
         
         if(try_beta && sBoard.get_score(*list1) <= (eval_error_0-alpha)) {
 
+            ++n_probes;
             sBoard.do_move(*list1);
 
             //Keep search depth in parity with the number of empty cells.
@@ -393,10 +396,12 @@ int RXEngine::probcut(const unsigned int threadID, RXBBPatterns& sBoard, const i
     if(try_beta) {
 
             //beta prob cut
-        for(RXMove* iter = list1->next; iter != nullptr; iter = iter->next) {
+        // A cut almost always comes from the first moves (99% within 3 probes)
+        for(RXMove* iter = list1->next; iter != nullptr && n_probes < PROBCUT_MAX_PROBES; iter = iter->next) {
             
             if (sBoard.get_score(*iter) <= (eval_error_0-alpha)) {
 
+                ++n_probes;
                 sBoard.do_move(*iter);
 
                 //Keep search depth in parity with the number of empty cells.

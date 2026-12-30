@@ -526,6 +526,7 @@ public :
     static constexpr int EG_MEDIUM_HI_TO_LOW = LocalTT::LTT_MAX_EMPTY;
     static constexpr int EG_MEDIUM_TO_SHALLOW = 7;
     static constexpr int MIN_DEPTH_USE_ENDCUT = 16;
+    static constexpr int PROBCUT_MAX_PROBES = 5;    // ProbCut: max number of moves probed per node
 
 private:
         
