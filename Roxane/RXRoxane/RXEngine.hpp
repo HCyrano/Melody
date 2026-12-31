@@ -473,6 +473,7 @@ class RXEngine: public Runnable {
     
     inline float sigma(const int n_empty, const int depth, const int depth_probcut) const;
     int probcut_bounds(const RXBitBoard& board, const int selectivity, const int depth, const int depth_probcut, const int pvDev, const int alpha, const int beta, int& lower_bound, int& upper_bound) const;
+    void probcut_bounds_mid(const RXBitBoard& board, const int selectivity, const int depth, const int pvDev, const int alpha, const int beta, int& lower_bound, int& upper_bound) const;
     
     void sort_moves(const unsigned int threadID, const bool endgame, RXBBPatterns& sBoard, const int depth, const int selectivity, const int alpha, const int beta, RXMove* list, const bool hashMove = false);
     
@@ -527,6 +528,36 @@ public :
     static constexpr int EG_MEDIUM_TO_SHALLOW = 7;
     static constexpr int MIN_DEPTH_USE_ENDCUT = 16;
     static constexpr int PROBCUT_MAX_PROBES = 5;    // ProbCut: max number of moves probed per node
+    
+    // ProbCut: probe depth, for midgame (depth) and endgame (n_empty).
+    static constexpr int probcut_depth(const int depth) { return (depth/4)*2 + (depth & 1); }
+    
+    // Midgame expected error of the probe:
+    // sigma = SCALE * base[n_empty][depth] * mobility[total mobility]
+    // Log-linear model fitted on 7001 real ProbCut nodes (22-48 empties, depth <= 12), 400 games.
+    struct alignas(64) SigmaMid {
+        static constexpr float SCALE = 1.2f;
+        
+        std::array<std::array<float, 64>, 64> base;
+        std::array<float, 128> mobility;
+        
+        SigmaMid() {
+            for (int n_empty = 0; n_empty < 64; ++n_empty) {
+                const double z = (std::clamp(n_empty, 20, 52) - 35) / 10.0;
+                for (int d = 0; d < 64; ++d) {
+                    const int depth = std::max(d, 4);
+                    const int probe = probcut_depth(depth);
+                    base[n_empty][d] = static_cast<float>(SCALE * std::exp(1.310 - 0.178*z - 0.109*z*z
+                                                                           - 0.405*std::log(probe + 1.0)
+                                                                           + 0.250*std::log(static_cast<double>(depth - probe))));
+                }
+            }
+            for (int m = 0; m < 128; ++m)
+                mobility[m] = static_cast<float>(std::exp(-0.0332 * (m - 18)));
+        }
+    };
+    
+    static inline const SigmaMid s_sigma_mid;
 
 private:
         
@@ -995,6 +1026,21 @@ inline int RXEngine::probcut_bounds(const RXBitBoard& board, const int selectivi
     
     return eval_error;
 
+}
+
+// Midgame ProbCut only. Endgame and move sorting use probcut_bounds()
+inline void RXEngine::probcut_bounds_mid(const RXBitBoard& board, const int selectivity, const int depth, const int pvDev, const int alpha, const int beta, int& lower_bound, int& upper_bound) const {
+    
+    const float coeff_pv = 1.15f/(1.0f + 0.05f*pvDev);
+    const float coeff_sc = 1.0f + (std::abs(alpha)/160.0f - 0.1f);
+    
+    const RXBitBoard::Mobility mob = RXBitBoard::dual_count_legal_moves(board.discs[board.player], board.discs[board.player^1]);
+    const float sigma_mid = s_sigma_mid.base[board.n_empty][depth] * s_sigma_mid.mobility[mob.player + mob.opponent];
+    
+    const int eval_error = std::max(1, static_cast<int>(std::round(sigma_mid * coeff_pv * coeff_sc * PERCENTILE[selectivity])));
+    
+    lower_bound = std::max(-MAX_SCORE, alpha - eval_error);
+    upper_bound = std::min(+MAX_SCORE, beta  + eval_error);
 }
 
 

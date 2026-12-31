@@ -1187,8 +1187,8 @@ int RXEngine::MG_NWS_XProbCut(const unsigned int threadID, RXBBPatterns& sBoard,
     
     //param mpc
     int lower_probcut, upper_probcut;
-    const int depth_probcut = (depth/4)*2 + (depth & 1);
-    probcut_bounds(board, selectivity, depth, depth_probcut, pvDev, alpha, alpha+1, lower_probcut, upper_probcut);
+    const int depth_probcut = probcut_depth(depth);
+    probcut_bounds_mid(board, selectivity, depth, pvDev, alpha, alpha+1, lower_probcut, upper_probcut);
     
     
     if(bestmove != NOMOVE && entry.selectivity >= selectivity && entry.depth>=depth_probcut) {

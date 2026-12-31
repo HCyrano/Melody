@@ -1724,7 +1724,7 @@ int RXEngine::EG_NWS_XEndCut(const unsigned int threadID, RXBBPatterns& sBoard, 
    ******************************************************************************* */
     //param mpc
     int lower_probcut, upper_probcut;
-    int depth_probcut = (board.n_empty/4)*2 + (board.n_empty & 0x1UL);
+    const int depth_probcut = probcut_depth(board.n_empty);
     probcut_bounds(board, selectivity, board.n_empty, depth_probcut, pvDev, alpha, alpha+1, lower_probcut, upper_probcut);
 
     if(TTHit && entry.selectivity >= selectivity && entry.depth>=depth_probcut) {
