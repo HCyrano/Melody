@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026  Bruno Causse
+ * Copyright (C) 2026-27  Bruno Causse
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -97,7 +97,7 @@ int main (int argc, char * argv[]) {
 		}
 	}
 
-    std::string version = "dev-2026-12-30 9h20";
+    std::string version = "dev-2027-01-01 00h00";
     std::string vers_eval = RXEvaluation::get_version();
 
 	std::cout << "Version Melody " << version << std::endl;

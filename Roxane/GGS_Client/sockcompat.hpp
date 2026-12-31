@@ -5,7 +5,7 @@
  * (macOS/Linux) and Winsock (Windows) so that sockbuf.cpp/hpp can stay
  * platform-agnostic in its logic.
  *
- * Copyright (C) 2026  bruno Causse
+ * Copyright (C) 2026-27  bruno Causse
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by

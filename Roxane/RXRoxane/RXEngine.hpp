@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026  Bruno Causse
+ * Copyright (C) 2026-27  Bruno Causse
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -375,11 +375,7 @@ class RXEngine: public Runnable {
         62, 62, 65, 65, 65, 65, 65, 65,
         65, 65, 65, 65, 65, 65, 65, 65,
         65, 65, 65, 65, 65, 65, 65, 65};
-    
-    // Marge avant de calculer la stabilité de la position fille (0 = désactivée).
-    static constexpr int ETC_STABILITY_MARGIN = 16;
-
-    
+        
     static constexpr unsigned int masterID = 0;
     //use FM for sort
     static constexpr bool SORT_USE_FM = true;
@@ -1006,27 +1002,6 @@ inline float RXEngine::sigma(const int n_empty, const int depth, const int depth
 
 #endif
 
-inline int RXEngine::probcut_bounds(const RXBitBoard& board, const int selectivity, const int depth, const int depth_probcut,  const int pvDev, const int alpha, const int beta, int& lower_bound, int& upper_bound) const {
-    
-    float coeff_pv = 1.15f/(1.0f + 0.05f*pvDev);
-
-    // Performance ELO : +12 pts ±7 : LLR: 3.7458  (bornes : [-2.94, 2.94])
-    float coeff_sc = 1.0f + (std::abs(alpha)/160.0f - 0.1f);
-
-    const float margin = sigma(board.n_empty, depth, depth_probcut) * coeff_pv * coeff_sc * PERCENTILE[selectivity];
-    int eval_error = static_cast<int>(std::round(margin));
-
-    // Midgame: margin reduced to x0.85 above 30 empties, small margins (<= 3) are left unchanged.
-    // Performance ELO : +9 pts +-5 : LLR: 5.17  (bornes : [-2.94, 2.94])
-    if(board.n_empty > 30 && eval_error > 3)
-        eval_error = static_cast<int>(std::round(0.85f * margin));
-    
-    lower_bound = std::max(-MAX_SCORE, alpha - eval_error);
-    upper_bound = std::min(+MAX_SCORE, beta  + eval_error);
-    
-    return eval_error;
-
-}
 
 // Midgame ProbCut only. Endgame and move sorting use probcut_bounds()
 inline void RXEngine::probcut_bounds_mid(const RXBitBoard& board, const int selectivity, const int depth, const int pvDev, const int alpha, const int beta, int& lower_bound, int& upper_bound) const {
@@ -1043,6 +1018,27 @@ inline void RXEngine::probcut_bounds_mid(const RXBitBoard& board, const int sele
     upper_bound = std::min(+MAX_SCORE, beta  + eval_error);
 }
 
+
+inline int RXEngine::probcut_bounds(const RXBitBoard& board, const int selectivity, const int depth, const int depth_probcut,  const int pvDev, const int alpha, const int beta, int& lower_bound, int& upper_bound) const {
+    
+    float coeff_pv = 1.15f/(1.0f + 0.05f*pvDev);
+
+    // Performance ELO : +12 pts ±7 : LLR: 3.7458  (bornes : [-2.94, 2.94])
+    float coeff_sc = 1.0f + (std::abs(alpha)/160.0f - 0.1f);
+
+    const float margin = sigma(board.n_empty, depth, depth_probcut) * coeff_pv * coeff_sc * PERCENTILE[selectivity];
+    int eval_error = static_cast<int>(std::round(margin));
+
+    // Above 30 empties: margin reduced to x0.85, small margins (<= 3) are left unchanged.
+    if(board.n_empty > 30 && eval_error > 3)
+        eval_error = static_cast<int>(std::round(0.85f * margin));
+    
+    lower_bound = std::max(-MAX_SCORE, alpha - eval_error);
+    upper_bound = std::min(+MAX_SCORE, beta  + eval_error);
+    
+    return eval_error;
+
+}
 
 inline void RXEngine::set_type_search(t_search ts) {
     type_search = ts;

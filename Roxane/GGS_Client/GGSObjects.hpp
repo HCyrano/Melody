@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2001  Chris Welty
- * Copyright (C) 2026  bruno Causse (modified)
+ * Copyright (C) 2026-27  bruno Causse (modified)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
